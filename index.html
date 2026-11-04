@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Peter Skødt Knudsen · Badesøer, skulpturer og vilde haver, bygget sammen</title>
+  <meta name="description" content="Peter Skødt Knudsen bygger badesøer, skulpturer af genbrugstræ, stenportaler, vilde haver, træterrasser og vægmalerier sammen med private, skoler, virksomheder og kommuner. I bygger med og lærer håndværket.">
+  <meta property="og:title" content="Peter Skødt Knudsen · Badesøer, skulpturer og vilde haver, bygget sammen">
+  <meta property="og:description" content="Dit sted. Dit værk. Bygget sammen. Fortæl om dit projekt.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="da_DK">
+  <meta name="theme-color" content="#0a0c0b">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <meta name="robots" content="noindex, nofollow">
+</head>
+<body class="page-home">
+  <a class="skip" href="#ydelser">Spring til indhold</a>
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <header class="site-header is-dark" id="site-header">
+    <a class="brand" href="#top" aria-label="Peter Skødt Knudsen, til toppen">
+      <span class="brand__mark" aria-hidden="true"></span>
+      <span class="brand__name">Peter Skødt</span>
+      <span class="brand__sub">natur · kunst · håndværk</span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Hovedmenu">
+      <a href="#ydelser">Det laver Peter</a>
+      <a href="#vaerker">Værker</a>
+      <a href="#om">Om Peter</a>
+      <a href="#spoergsmaal">Spørgsmål</a>
+      <a class="btn btn--small" href="#planlaeg">Få et tilbud</a>
+    </nav>
+    <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Åbn menu"><span></span><span></span></button>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero__inner">
+        <p class="hero__kicker" data-hero>Peter Skødt Knudsen, billedhugger og naturskaber</p>
+        <h1 class="hero__title" data-hero>Dit sted. Dit værk. Bygget <span class="mark">sammen<svg viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M3 15 C 60 6, 120 20, 180 11 S 270 9, 297 14"/></svg></span>.</h1>
+        <p class="hero__lead" data-hero>Badesøer, skulpturer af genbrugstræ, stenportaler, vilde haver, træterrasser og vægmalerier. Peter leder arbejdet, og du, din familie eller dine kolleger bygger med, så I lærer håndværket og står med et værk, der er jeres.</p>
+        <div class="hero__cta" data-hero>
+          <a class="btn" href="#planlaeg">Fortæl om dit projekt <span aria-hidden="true">→</span></a>
+          <!-- HERO_PHONE:START -->
+          <a class="hero__phone" href="tel:+4500000000">eller ring på +45 00 00 00 00</a>
+          <!-- HERO_PHONE:END -->
+        </div>
+        <ul class="hero__points" data-hero>
+          <li>Uforpligtende første snak</li>
+          <li>I er med til at bygge</li>
+          <li>Håndværk, I tager med jer</li>
+        </ul>
+      </div>
+      <a class="scroll-hint" href="#sindet">Scroll og se idéerne vokse <span aria-hidden="true">↓</span></a>
+    </section>
+
+    <!-- The opening head -->
+    <section class="stage" id="sindet" aria-label="Interaktiv fortælling: Peters idéer flyver ud i seks små verdener: badesø, skulptur af genbrugstræ, stenportal, vild have, træterrasse og vægmaleri">
+      <div class="stage__sticky">
+        <p class="caption" data-range="0.0 0.1">Hvert projekt starter<br>som en idé.</p>
+        <p class="caption" data-range="0.115 0.27">Seks måder at skabe<br>noget sammen på.</p>
+        <p class="caption caption--hint" data-range="0.33 0.81">Klik på en idé for at læse mere</p>
+        <div class="caption caption--end" data-range="0.88 1.01">
+          <p>Og så bygger vi den.<br>Sammen.</p>
+          <a class="btn" href="#planlaeg">Fortæl om dit projekt <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="stage__progress" aria-hidden="true"><i></i></div>
+        <p class="stage__loading" id="stage-loading" role="status">Gør klar…</p>
+      </div>
+    </section>
+
+    <div class="ideas-layer" id="ideas-layer">
+      <svg class="ideas-lines" id="ideas-lines" aria-hidden="true"></svg>
+    </div>
+
+    <div class="after-stage">
+      <!-- Services -->
+      <section class="services" id="ydelser">
+        <div class="wrap">
+          <header class="sec-head">
+            <h2>Det kan vi bygge sammen</h2>
+            <p>Seks slags projekter, hvor du er med fra første spadestik. Vælg én, eller kombinér dem.</p>
+          </header>
+          <!-- SERVICES:START -->
+          <ul class="svc-list">
+            <li class="svc">
+              <a class="svc__img" href="ideer/badesoe.html" tabindex="-1" aria-hidden="true"><img src="assets/ideer/badesoe.svg" alt="" loading="lazy" width="1200" height="900"></a>
+              <div>
+                <h3><a href="ideer/badesoe.html">Badesø</a></h3>
+                <p>En naturlig badesø uden kemi, som I selv er med til at bygge.</p>
+                <p class="svc__for">Private haver, institutioner og fællesskaber</p>
+              </div>
+              <div class="svc__actions">
+                <a class="btn btn--small" href="?ydelse=badesoe#planlaeg" data-pick="badesoe">Få et tilbud</a>
+                <a href="ideer/badesoe.html">Læs mere</a>
+              </div>
+            </li>
+            <li class="svc">
+              <a class="svc__img" href="ideer/genbrugstrae.html" tabindex="-1" aria-hidden="true"><img src="assets/ideer/genbrugstrae.svg" alt="" loading="lazy" width="1200" height="900"></a>
+              <div>
+                <h3><a href="ideer/genbrugstrae.html">Skulpturer af genbrugstræ</a></h3>
+                <p>Skulpturer af planker, bjælker og drivtræ med en historie.</p>
+                <p class="svc__for">At samle træet, skære, bygge og samle</p>
+              </div>
+              <div class="svc__actions">
+                <a class="btn btn--small" href="?ydelse=genbrugstrae#planlaeg" data-pick="genbrugstrae">Få et tilbud</a>
+                <a href="ideer/genbrugstrae.html">Læs mere</a>
+              </div>
+            </li>
+            <li class="svc">
+              <a class="svc__img" href="ideer/stenportal.html" tabindex="-1" aria-hidden="true"><img src="assets/ideer/stenportal.svg" alt="" loading="lazy" width="1200" height="900"></a>
+              <div>
+                <h3><a href="ideer/stenportal.html">Stenportal</a></h3>
+                <p>Portaler og buer i tørmuret sten, der markerer en overgang.</p>
+                <p class="svc__for">Haver, stier, skoler og parker</p>
+              </div>
+              <div class="svc__actions">
+                <a class="btn btn--small" href="?ydelse=stenportal#planlaeg" data-pick="stenportal">Få et tilbud</a>
+                <a href="ideer/stenportal.html">Læs mere</a>
+              </div>
+            </li>
+            <li class="svc">
+              <a class="svc__img" href="ideer/vild-have.html" tabindex="-1" aria-hidden="true"><img src="assets/ideer/vild-have.svg" alt="" loading="lazy" width="1200" height="900"></a>
+              <div>
+                <h3><a href="ideer/vild-have.html">Vild have, blomster og insekter</a></h3>
+                <p>Haver fulde af blomster, insekter og fugle i stedet for plæne.</p>
+                <p class="svc__for">Private haver, skoler og boligforeninger</p>
+              </div>
+              <div class="svc__actions">
+                <a class="btn btn--small" href="?ydelse=vild-have#planlaeg" data-pick="vild-have">Få et tilbud</a>
+                <a href="ideer/vild-have.html">Læs mere</a>
+              </div>
+            </li>
+            <li class="svc">
+              <a class="svc__img" href="ideer/traeterrasse.html" tabindex="-1" aria-hidden="true"><img src="assets/ideer/traeterrasse.svg" alt="" loading="lazy" width="1200" height="900"></a>
+              <div>
+                <h3><a href="ideer/traeterrasse.html">Træterrasser, også i trætoppen</a></h3>
+                <p>Træterrasser og platforme ved huset, ved søen eller oppe i et træ.</p>
+                <p class="svc__for">Opmåling, konstruktion og dæk</p>
+              </div>
+              <div class="svc__actions">
+                <a class="btn btn--small" href="?ydelse=traeterrasse#planlaeg" data-pick="traeterrasse">Få et tilbud</a>
+                <a href="ideer/traeterrasse.html">Læs mere</a>
+              </div>
+            </li>
+            <li class="svc">
+              <a class="svc__img" href="ideer/vaegmalerier.html" tabindex="-1" aria-hidden="true"><img src="assets/ideer/vaegmalerier.svg" alt="" loading="lazy" width="1200" height="900"></a>
+              <div>
+                <h3><a href="ideer/vaegmalerier.html">Vægmalerier</a></h3>
+                <p>Vægmalerier med natur og liv, malet sammen med jer.</p>
+                <p class="svc__for">Skoler, institutioner, virksomheder og private</p>
+              </div>
+              <div class="svc__actions">
+                <a class="btn btn--small" href="?ydelse=vaegmalerier#planlaeg" data-pick="vaegmalerier">Få et tilbud</a>
+                <a href="ideer/vaegmalerier.html">Læs mere</a>
+              </div>
+            </li>
+          </ul>
+          <!-- SERVICES:END -->
+        </div>
+      </section>
+
+      <!-- Gallery -->
+      <section class="gallery" id="vaerker">
+        <div class="wrap">
+          <header class="sec-head sec-head--row">
+            <h2>Fra værkstedet</h2>
+            <div class="filters" role="toolbar" aria-label="Filtrér værker">
+              <!-- FILTERS:START -->
+          <button class="filter" type="button" data-filter="alle" aria-pressed="true">Alle</button>
+              <button class="filter" type="button" data-filter="badesoe" aria-pressed="false">Badesø</button>
+              <button class="filter" type="button" data-filter="genbrugstrae" aria-pressed="false">Genbrugstræ</button>
+              <button class="filter" type="button" data-filter="stenportal" aria-pressed="false">Stenportal</button>
+              <button class="filter" type="button" data-filter="vild-have" aria-pressed="false">Vild have</button>
+              <button class="filter" type="button" data-filter="traeterrasse" aria-pressed="false">Træterrasser</button>
+              <button class="filter" type="button" data-filter="vaegmalerier" aria-pressed="false">Vægmalerier</button>
+              <!-- FILTERS:END -->
+            </div>
+          </header>
+          <!-- GALLERY:START -->
+          <div class="grid" id="grid">
+          <figure class="tile" data-cat="badesoe"><button type="button" data-full="assets/vaerker/badesoe-1.webp" data-title="Badesø med bro og shelter · Badesø" data-link="ideer/badesoe.html"><img src="assets/vaerker/badesoe-1.webp" alt="Badesø med bro og shelter" loading="lazy"></button><figcaption><span>Badesø med bro og shelter</span><span>Badesø</span></figcaption></figure>
+          <figure class="tile" data-cat="genbrugstrae"><button type="button" data-full="assets/vaerker/genbrugstrae-1.webp" data-title="Præstekrave af genbrugstræ · Skulpturer af genbrugstræ" data-link="ideer/genbrugstrae.html"><img src="assets/vaerker/genbrugstrae-1.webp" alt="Præstekrave af genbrugstræ" loading="lazy"></button><figcaption><span>Præstekrave af genbrugstræ</span><span>Genbrugstræ</span></figcaption></figure>
+          <figure class="tile" data-cat="stenportal"><button type="button" data-full="assets/vaerker/stenportal-1.webp" data-title="Stenportal over stien · Stenportal" data-link="ideer/stenportal.html"><img src="assets/vaerker/stenportal-1.webp" alt="Stenportal over stien" loading="lazy"></button><figcaption><span>Stenportal over stien</span><span>Stenportal</span></figcaption></figure>
+          <figure class="tile" data-cat="vild-have"><button type="button" data-full="assets/vaerker/vild-have-1.webp" data-title="Vild have om søen · Vild have, blomster og insekter" data-link="ideer/vild-have.html"><img src="assets/vaerker/vild-have-1.webp" alt="Vild have om søen" loading="lazy"></button><figcaption><span>Vild have om søen</span><span>Vild have</span></figcaption></figure>
+          <figure class="tile" data-cat="traeterrasse"><button type="button" data-full="assets/vaerker/traeterrasse-1.webp" data-title="Terrasse i trin · Træterrasser, også i trætoppen" data-link="ideer/traeterrasse.html"><img src="assets/vaerker/traeterrasse-1.webp" alt="Terrasse i trin" loading="lazy"></button><figcaption><span>Terrasse i trin</span><span>Træterrasser</span></figcaption></figure>
+          <figure class="tile" data-cat="traeterrasse"><button type="button" data-full="assets/vaerker/traeterrasse-2.webp" data-title="Bænk og bålplads ved søen · Træterrasser, også i trætoppen" data-link="ideer/traeterrasse.html"><img src="assets/vaerker/traeterrasse-2.webp" alt="Bænk og bålplads ved søen" loading="lazy"></button><figcaption><span>Bænk og bålplads ved søen</span><span>Træterrasser</span></figcaption></figure>
+          <figure class="tile" data-cat="vaegmalerier"><button type="button" data-full="assets/vaerker/vaegmalerier-1.webp" data-title="Kronhjorten bliver til · Vægmalerier" data-link="ideer/vaegmalerier.html"><img src="assets/vaerker/vaegmalerier-1.webp" alt="Kronhjorten bliver til" loading="lazy"></button><figcaption><span>Kronhjorten bliver til</span><span>Vægmalerier</span></figcaption></figure>
+        </div>
+          <!-- GALLERY:END -->
+          <p class="gallery__more">Nye projekter vises først på Instagram. <a href="https://www.instagram.com/peterskdt_nature/" target="_blank" rel="noopener">Følg @peterskdt_nature</a></p>
+        </div>
+      </section>
+
+      <!-- About -->
+      <section class="about" id="om">
+        <div class="wrap about__grid">
+          <figure class="about__photo">
+            <img src="assets/img/peter-2.png" alt="Peter Skødt Knudsen" width="226" height="281" loading="lazy">
+            <figcaption>Peter Skødt Knudsen</figcaption>
+          </figure>
+          <div class="about__text">
+            <h2>Om Peter</h2>
+            <p class="about__lead">Peter Skødt Knudsen er billedhugger, kunstner og håndværker. Hans drivkraft er enkel: at forbinde mennesker med naturen, på alle de måder han kan finde på.</p>
+            <p>Han arbejder med sten, træ, vand og planter, og han lader materialet og stedet bestemme meget. En skulptur, en vild have eller en svømmesø skal ikke bare stå der. Den skal høre til.</p>
+            <p>Du har én person at tale med hele vejen, fra den første snak og skitse til det færdige værk står på plads.</p>
+            <blockquote>“Naturen er den største billedhugger. Kunsten er at lytte.”</blockquote>
+            <a class="link-arrow" href="https://www.instagram.com/peterskdt_nature/" target="_blank" rel="noopener">Følg værkstedet på Instagram <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Process -->
+      <section class="process" id="proces">
+        <div class="wrap">
+          <header class="sec-head">
+            <h2>Sådan foregår det</h2>
+          </header>
+          <ol class="steps">
+            <li><h3>1. Snak</h3><p>Du fortæller om dit sted og din idé. Gerne i formularen herunder eller over telefonen.</p></li>
+            <li><h3>2. Besøg og skitse</h3><p>Peter ser stedet og kommer med et forslag med skitser, materialer og pris.</p></li>
+            <li><h3>3. Vi bygger sammen</h3><p>I er med, så meget I har lyst til. Peter leder arbejdet og lærer fra sig, så I får både håndværket og ejerskabet med.</p></li>
+            <li><h3>4. Aflevering</h3><p>I står med et værk, I selv har været med til at skabe, og en enkel guide til, hvordan det passes.</p></li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- Planner -->
+      <section class="planner" id="planlaeg">
+        <div class="wrap planner__grid">
+          <div class="planner__intro">
+            <h2>Fortæl om dit projekt</h2>
+            <p>Fire korte trin, cirka to minutter. Du forpligter dig ikke til noget.</p>
+            <aside class="summary" aria-live="polite">
+              <h3>Din forespørgsel</h3>
+              <dl id="summary">
+                <dt>Ønsker</dt><dd data-sum="ydelse">Ikke valgt endnu</dd>
+                <dt>For</dt><dd data-sum="for">–</dd>
+                <dt>Sted</dt><dd data-sum="sted">–</dd>
+                <dt>Budget</dt><dd data-sum="budget">–</dd>
+                <dt>Tidspunkt</dt><dd data-sum="tid">–</dd>
+              </dl>
+              <!-- PLANNER_CONTACT:START -->
+          <p class="summary__contact">Hellere ringe eller skrive?<br><a href="tel:+4500000000">+45 00 00 00 00</a> · <a href="mailto:kontakt@eksempel.dk">kontakt@eksempel.dk</a></p>
+              <!-- PLANNER_CONTACT:END -->
+            </aside>
+          </div>
+
+          <form class="form" id="planner" novalidate>
+            <div class="form__progress"><span id="step-label">Trin 1 af 4</span><i><b id="step-bar"></b></i></div>
+
+            <fieldset class="step is-active" data-step="1">
+              <legend>Hvad drømmer du om?</legend>
+              <p class="hint">Vælg gerne flere.</p>
+              <div class="chips">
+                <!-- PLANNER_SERVICES:START -->
+          <label class="chip"><input type="checkbox" name="ydelse" value="Badesø" data-slug="badesoe"><span><img src="assets/ideer/badesoe.svg" alt="">Badesø</span></label>
+                <label class="chip"><input type="checkbox" name="ydelse" value="Skulpturer af genbrugstræ" data-slug="genbrugstrae"><span><img src="assets/ideer/genbrugstrae.svg" alt="">Skulpturer af genbrugstræ</span></label>
+                <label class="chip"><input type="checkbox" name="ydelse" value="Stenportal" data-slug="stenportal"><span><img src="assets/ideer/stenportal.svg" alt="">Stenportal</span></label>
+                <label class="chip"><input type="checkbox" name="ydelse" value="Vild have, blomster og insekter" data-slug="vild-have"><span><img src="assets/ideer/vild-have.svg" alt="">Vild have, blomster og insekter</span></label>
+                <label class="chip"><input type="checkbox" name="ydelse" value="Træterrasser, også i trætoppen" data-slug="traeterrasse"><span><img src="assets/ideer/traeterrasse.svg" alt="">Træterrasser, også i trætoppen</span></label>
+                <label class="chip"><input type="checkbox" name="ydelse" value="Vægmalerier" data-slug="vaegmalerier"><span><img src="assets/ideer/vaegmalerier.svg" alt="">Vægmalerier</span></label>
+                <label class="chip"><input type="checkbox" name="ydelse" value="Ved ikke endnu, hjælp mig"><span>Ved ikke endnu, hjælp mig</span></label>
+                <!-- PLANNER_SERVICES:END -->
+              </div>
+            </fieldset>
+
+            <fieldset class="step" data-step="2">
+              <legend>Hvem er projektet for?</legend>
+              <div class="chips">
+                <!-- PLANNER_AUDIENCE:START -->
+          <label class="chip"><input type="radio" name="for" value="Privat"><span>Privat</span></label>
+                  <label class="chip"><input type="radio" name="for" value="Virksomhed"><span>Virksomhed</span></label>
+                  <label class="chip"><input type="radio" name="for" value="Boligforening"><span>Boligforening</span></label>
+                  <label class="chip"><input type="radio" name="for" value="Kommune eller institution"><span>Kommune eller institution</span></label>
+                <!-- PLANNER_AUDIENCE:END -->
+              </div>
+              <label class="field">
+                <span>Hvor skal det ligge?</span>
+                <input name="sted" type="text" placeholder="Postnummer og by" autocomplete="address-level2">
+              </label>
+            </fieldset>
+
+            <fieldset class="step" data-step="3">
+              <legend>Rammerne</legend>
+              <p class="hint">Et groft bud er fint. Det hjælper Peter med at foreslå det rigtige.</p>
+              <div class="group">
+                <span class="group__label">Budget</span>
+                <div class="chips">
+                  <!-- PLANNER_BUDGET:START -->
+          <label class="chip"><input type="radio" name="budget" value="Under 50.000 kr."><span>Under 50.000 kr.</span></label>
+                  <label class="chip"><input type="radio" name="budget" value="50.000–150.000 kr."><span>50.000–150.000 kr.</span></label>
+                  <label class="chip"><input type="radio" name="budget" value="150.000–400.000 kr."><span>150.000–400.000 kr.</span></label>
+                  <label class="chip"><input type="radio" name="budget" value="Over 400.000 kr."><span>Over 400.000 kr.</span></label>
+                  <label class="chip"><input type="radio" name="budget" value="Ved ikke endnu"><span>Ved ikke endnu</span></label>
+                  <!-- PLANNER_BUDGET:END -->
+                </div>
+              </div>
+              <div class="group">
+                <span class="group__label">Hvornår?</span>
+                <div class="chips">
+                  <!-- PLANNER_TIMING:START -->
+          <label class="chip"><input type="radio" name="tid" value="Hurtigst muligt"><span>Hurtigst muligt</span></label>
+                  <label class="chip"><input type="radio" name="tid" value="Inden for et halvt år"><span>Inden for et halvt år</span></label>
+                  <label class="chip"><input type="radio" name="tid" value="Næste år"><span>Næste år</span></label>
+                  <label class="chip"><input type="radio" name="tid" value="Jeg er bare nysgerrig"><span>Jeg er bare nysgerrig</span></label>
+                  <!-- PLANNER_TIMING:END -->
+                </div>
+              </div>
+              <label class="field">
+                <span>Fortæl lidt om stedet og din idé <small>(valgfrit)</small></span>
+                <textarea name="besked" rows="4" placeholder="Fx: Vi har en skrånende have med et vådt hjørne og drømmer om at kunne bade om sommeren."></textarea>
+              </label>
+            </fieldset>
+
+            <fieldset class="step" data-step="4">
+              <legend>Hvordan fanger Peter dig?</legend>
+              <div class="field-row">
+                <label class="field"><span>Navn *</span><input name="navn" type="text" autocomplete="name" required></label>
+                <label class="field"><span>Telefon</span><input name="telefon" type="tel" autocomplete="tel"></label>
+              </div>
+              <label class="field"><span>E-mail *</span><input name="email" type="email" autocomplete="email" required></label>
+              <div class="chips">
+                <label class="chip"><input type="radio" name="kontakt" value="Ring gerne" checked><span>Ring gerne</span></label>
+                <label class="chip"><input type="radio" name="kontakt" value="Skriv hellere"><span>Skriv hellere</span></label>
+              </div>
+              <label class="check"><input type="checkbox" name="samtykke" required> <span>Mine oplysninger må bruges til at besvare min henvendelse.</span></label>
+            </fieldset>
+
+            <p class="form__error" id="form-error" role="alert"></p>
+            <div class="form__nav">
+              <button type="button" class="btn btn--ghost" id="prev" hidden>← Tilbage</button>
+              <button type="button" class="btn" id="next">Næste →</button>
+              <button type="submit" class="btn" id="send" hidden>Send forespørgsel</button>
+            </div>
+
+            <div class="form__done" id="done" hidden tabindex="-1">
+              <h3>Tak<span id="done-name"></span>!</h3>
+              <p id="done-text">Peter har fået din forespørgsel og vender tilbage hurtigst muligt.</p>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="faq" id="spoergsmaal">
+        <div class="wrap faq__grid">
+          <header class="sec-head">
+            <h2>Gode spørgsmål</h2>
+            <p>Står dit spørgsmål ikke her? <a href="#planlaeg">Spørg Peter direkte.</a></p>
+          </header>
+          <div class="faq__list">
+            <!-- FAQ:START -->
+          <details><summary>Kan vi selv være med til at bygge?</summary><p>Ja, det er en stor del af idéen. Familie, kolleger eller elever kan være med til at grave, bygge, plante og male. Peter leder arbejdet og viser, hvordan man gør, så I lærer håndværket og bagefter kan passe værket selv.</p></details>
+            <details><summary>Hvad koster det?</summary><p>Det afhænger helt af projektet. Et vægmaleri og en stor badesø er to vidt forskellige ting. Efter en første snak og gerne et besøg på stedet får du et konkret tilbud, så du kender prisen, før arbejdet går i gang.</p></details>
+            <details><summary>Skal jeg have en færdig idé?</summary><p>Nej. Mange projekter starter med et sted og en fornemmelse. Det er en stor del af arbejdet at finde idéen sammen med dig.</p></details>
+            <details><summary>Hvor lang tid tager et projekt?</summary><p>Fra få uger til flere måneder, alt efter størrelse, materialer og årstid. Du får en tidsplan sammen med tilbuddet.</p></details>
+            <details><summary>Kræver en badesø meget vedligeholdelse?</summary><p>Mindre end de fleste tror og langt mindre kemi end et almindeligt bassin. Planterne gør det meste af arbejdet. Du får en enkel plan for den årlige pleje.</p></details>
+            <details><summary>Arbejder du også for virksomheder og kommuner?</summary><p>Ja. Vægmalerier, fællesskulpturer, stenportaler og vilde haver til virksomheder, skoler, boligforeninger og kommuner er en vigtig del af arbejdet, gerne som et projekt, alle kan være med i.</p></details>
+            <details><summary>Kan jeg se nogle af værkerne i virkeligheden?</summary><p>Skriv eller ring, så finder vi ud af, hvor du kan se et værk, eller hvordan du kan besøge værkstedet.</p></details>
+            <!-- FAQ:END -->
+          </div>
+        </div>
+      </section>
+
+      <!-- FOOTER:START -->
+          <footer class="site-footer">
+        <div class="wrap">
+          <div class="footer__top">
+            <h2>Har du et sted, der mangler noget?</h2>
+            <a class="btn" href="#planlaeg">Fortæl om dit projekt <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="footer__grid">
+            <div class="footer__brand">
+              <span class="brand__name">Peter Skødt Knudsen</span>
+              <p>Forbinder mennesker med naturen — på alle tænkelige måder.</p>
+            </div>
+            <div>
+              <h4>Kontakt</h4>
+              <ul>
+                <li><a href="tel:+4500000000">+45 00 00 00 00</a></li>
+                <li><a href="mailto:kontakt@eksempel.dk">kontakt@eksempel.dk</a></li>
+                <li>Adresse, postnr. og by</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Det laver Peter</h4>
+              <ul>
+                <li><a href="ideer/badesoe.html">Badesø</a></li>
+                <li><a href="ideer/genbrugstrae.html">Skulpturer af genbrugstræ</a></li>
+                <li><a href="ideer/stenportal.html">Stenportal</a></li>
+                <li><a href="ideer/vild-have.html">Vild have, blomster og insekter</a></li>
+                <li><a href="ideer/traeterrasse.html">Træterrasser, også i trætoppen</a></li>
+                <li><a href="ideer/vaegmalerier.html">Vægmalerier</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Virksomhed</h4>
+              <ul>
+                <li>CVR 00 00 00 00</li>
+                <li><a href="https://www.instagram.com/peterskdt_nature/" target="_blank" rel="noopener">Instagram @peterskdt_nature</a></li>
+              </ul>
+            </div>
+          </div>
+          <div class="footer__bottom">
+            <span>© 2026 Peter Skødt Knudsen</span>
+            <a href="#top">Til toppen ↑</a>
+          </div>
+        </div>
+      </footer>
+      <!-- FOOTER:END -->
+    </div>
+  </main>
+
+  <div class="sticky-cta" id="sticky-cta">
+    <a class="btn" href="#planlaeg">Få et tilbud</a>
+    <!-- STICKY_PHONE:START -->
+          <a class="btn btn--ghost" href="tel:+4500000000" aria-label="Ring til Peter">Ring</a>
+    <!-- STICKY_PHONE:END -->
+  </div>
+
+  <dialog class="lightbox" id="lightbox" aria-label="Billede" data-lenis-prevent>
+    <button class="lightbox__close" type="button" aria-label="Luk">×</button>
+    <button class="lightbox__nav lightbox__nav--prev" type="button" aria-label="Forrige">‹</button>
+    <figure><img alt=""><figcaption><span></span><a class="btn btn--small" href="#">Læs mere</a></figcaption></figure>
+    <button class="lightbox__nav lightbox__nav--next" type="button" aria-label="Næste">›</button>
+  </dialog>
+
+  <div class="transition" id="transition" aria-hidden="true"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

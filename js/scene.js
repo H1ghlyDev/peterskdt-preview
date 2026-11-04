@@ -1,0 +1,355 @@
+// "Sindet" — Peter's bust dissolves into ideas that stream into six glass blocks, one per service, each a small
+// living world; the camera glides past them, then the ideas fly home and the bust re-forms.
+// One persistent canvas, scroll-scrubbed and damped (see the web-3d-experiences skill).
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { onFrame } from './ticker.js';
+import { loadBust, bustMaterial, sampleSurface, furShells } from './world/bust.js';
+import { createIdeaParticles } from './world/particles.js';
+import { createBlocks, BLOCK } from './world/blocks.js';
+import { createAtmosphere, FOG } from './world/atmosphere.js';
+import { createPost } from './world/post.js';
+
+const DEG = Math.PI / 180;
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const range = (x, a, b) => clamp01((x - a) / (b - a));
+const smooth = (t) => t * t * (3 - 2 * t);
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// stage timeline (p = 0..1 through the pinned section, ~10 screens of scroll): long, unhurried stretches so
+// nothing has to happen fast; the tour gives each world about 3/4 of a screen
+export const T = { flight: [0.07, 0.36], tour: [0.4, 0.78], reform: [0.83, 0.965] };
+
+// camera journey: [p, position, look-at]
+const at = (az, r, y) => new THREE.Vector3(Math.sin(az * DEG) * r, y, Math.cos(az * DEG) * r);
+const INTRO = [
+  [0.0, at(-8, 9.6, 0.35), new THREE.Vector3(0, -0.25, 0)],
+  [0.08, at(-4, 7.8, 0.5), new THREE.Vector3(0, 0.05, 0)],
+  [0.16, at(10, 7.8, 1.5), new THREE.Vector3(0, 0.45, -1.0)],      // the head comes apart, ideas rise
+  [0.24, at(24, 9.8, 3.6), new THREE.Vector3(-1.2, 1.2, -4)],     // pull back and up: rivers of light to the blocks
+  [0.32, at(60, 5.0, 2.4), at(128, 7.2, 0.25)],                     // round towards the first world, already facing it
+];
+// tour: hover a little above each block and look down into its world
+const TOUR = BLOCK.angles.map((a, i) => [T.tour[0] + (i * (T.tour[1] - T.tour[0])) / (BLOCK.angles.length - 1),
+  at(a, 3.0, BLOCK.heights[i] + 1.45), at(a, BLOCK.ringR, BLOCK.heights[i] - 0.12)]);
+const KEYS = [
+  ...INTRO, ...TOUR,
+  [0.835, at(246, 5.2, 2.9), at(222, 7.6, 0.3)],                     // rise away from the last world
+  [0.91, at(298, 9.4, 2.0), new THREE.Vector3(-0.6, 0.25, -1.6)],      // swing out and back: the ideas come home
+  [0.965, at(338, 11.2, 1.4), new THREE.Vector3(0, 0.1, -1.6)],
+  [1.0, at(-6, 12, 1.25), new THREE.Vector3(0, 0.0, -2.2)],
+];
+const camPos = new THREE.CatmullRomCurve3(KEYS.map((k) => k[1]), false, 'centripetal');
+const camLook = new THREE.CatmullRomCurve3(KEYS.map((k) => k[2]), false, 'centripetal');
+camPos.arcLengthDivisions = 4000;
+// The camera moves by distance along its path, eased through the keys with a monotone cubic (Fritsch-Carlson):
+// its speed never jumps at a key, and it comes to a gentle stop over each world (and at both ends).
+const STOP = new Set([0, KEYS.length - 1, ...TOUR.map((_, i) => INTRO.length + i)]);
+const KS = (() => {
+  const len = camPos.getLengths(camPos.arcLengthDivisions), total = len[len.length - 1];
+  const p = KEYS.map((k) => k[0]);
+  const s = KEYS.map((_, i) => len[Math.round((i / (KEYS.length - 1)) * camPos.arcLengthDivisions)] / total);
+  const d = p.slice(1).map((pi, i) => (s[i + 1] - s[i]) / (pi - p[i]));
+  const m = p.map((_, i) => {
+    if (STOP.has(i)) return 0;
+    const a = d[i - 1], b = d[i], h0 = p[i] - p[i - 1], h1 = p[i + 1] - p[i];
+    return a * b <= 0 ? 0 : (3 * (h0 + h1)) / ((2 * h1 + h0) / a + (h1 + 2 * h0) / b);   // weighted harmonic mean: monotone
+  });
+  return { p, s, m };
+})();
+export function sampleRig(p, pos, look) {   // exported for the motion check (tools)
+  const { p: P, s: S, m: M } = KS;
+  let i = 0;
+  while (i < P.length - 2 && p > P[i + 1]) i++;
+  const h = P[i + 1] - P[i], t = clamp01((p - P[i]) / h), t2 = t * t, t3 = t2 * t;
+  const u = (2 * t3 - 3 * t2 + 1) * S[i] + (t3 - 2 * t2 + t) * h * M[i] + (-2 * t3 + 3 * t2) * S[i + 1] + (t3 - t2) * h * M[i + 1];
+  const c = camPos.getUtoTmapping(clamp01(u));
+  camPos.getPoint(c, pos);
+  camLook.getPoint(c, look);
+}
+
+
+export function createScene({ canvas, ideas, cards, lines, getScroll, name, quality = 1, onReady, onHover }) {
+  const isSmall = window.matchMedia('(max-width: 760px)').matches;
+  const tier = quality < 1 ? 0 : (navigator.hardwareConcurrency || 8) >= 8 ? 2 : 1;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = /[?&]still/.test(location.search); // debug: no easing lag
+  const camPin = (location.search.match(/[?&]cam=([-\d.,]+)/) || [])[1]?.split(',').map(Number); // debug: ?cam=az,el,radius,y
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier === 2 ? 2 : 1.5));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = tier === 2;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  if ('transmissionResolutionScale' in renderer) renderer.transmissionResolutionScale = 0.6;
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(FOG, 0.045);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 120);
+
+  const U = { uTime: { value: 0 }, uFlight: { value: 0 }, uReform: { value: 0 }, uPixel: { value: 300 } };
+
+  /* light: warm key on the bust, a cool mint rim behind, a whisper of fill */
+  scene.add(new THREE.HemisphereLight(0xb9b4aa, 0x0d0c0a, 0.2));   // warm-neutral sky: no green cast on skin and hair
+  // key: soft daylight from the front-right at ~25 degrees, low enough to reach under the cap's brim (as in his photos)
+  const key = new THREE.SpotLight(0xfff3e8, 62, 24, 0.45, 0.9, 1.6);
+  key.position.set(4.2, 3.4, 7.2);
+  key.target.position.set(0, -0.2, 0);
+  key.castShadow = tier === 2;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.bias = -0.0003;
+  key.shadow.normalBias = 0.015;
+  key.shadow.radius = 4;
+  scene.add(key, key.target);
+  // a dim fill from the other side so the shadow side keeps colour
+  const fill = new THREE.SpotLight(0xf3e6da, 11, 24, 0.5, 1, 1.6);
+  fill.position.set(-6, 0.8, 5);
+  fill.target.position.set(0, -0.3, 0);
+  scene.add(fill, fill.target);
+  // rims as narrow spots on the bust only; they cast shadows so they can't shine through the head onto the face
+  const rim = new THREE.SpotLight(0x8fe6c4, tier === 2 ? 2.4 : 0.9, 0, 0.36, 0.6, 0);
+  rim.position.set(-5, 3, -6);
+  const rim2 = new THREE.SpotLight(0xffc89a, tier === 2 ? 0.7 : 0.3, 0, 0.42, 0.6, 0);
+  rim2.position.set(5, 1, -4);
+  rim.target.position.set(0, -0.2, 0); rim2.target.position.set(0, -0.2, 0);
+  for (const r of [rim, rim2]) { r.castShadow = tier === 2; r.shadow.mapSize.set(512, 512); r.shadow.bias = -0.0005; r.shadow.normalBias = 0.02; }
+  scene.add(rim, rim2, rim.target, rim2.target);
+
+  const atmo = createAtmosphere({ U, dust: tier === 0 ? 900 : 2200 });
+  scene.add(atmo.group);
+
+  /* no pedestal: the bust fades into the dark at its base (see bust.js) */
+  const root = new THREE.Group();
+  scene.add(root);
+  const bustRig = new THREE.Group();
+  root.add(bustRig);
+
+  /* the six blocks */
+  const rich = tier > 0 && !isSmall;
+  const world = createBlocks({ ideas, rich, U });
+  scene.add(world.group);
+  const IDEAS = world.blocks.map((b, i) => ({ ...b, card: cards[i], line: lines[i], vis: 0, hovering: false }));
+  IDEAS.forEach((it, i) => {
+    if (!it.card) return;
+    const set = (h) => { it.hovering = h; world.blocks[i].hover = h ? 1 : 0; onHover?.(i, h); };
+    it.card.addEventListener('pointerenter', () => set(true));
+    it.card.addEventListener('pointerleave', () => set(false));
+    it.card.addEventListener('focus', () => set(true));
+    it.card.addEventListener('blur', () => set(false));
+  });
+
+  /* post */
+  const post = createPost(renderer, scene, camera, { msaa: tier === 0 ? 0 : 4, bloom: true });
+  let W = 0, H = 0;
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    renderer.setSize(W, H, false);
+    post.setSize(W, H, renderer.getPixelRatio());
+    camera.aspect = W / H;
+    camera.updateProjectionMatrix();
+    U.uPixel.value = H * renderer.getPixelRatio() * 0.5 / Math.tan(camera.fov * DEG * 0.5) * 0.004;
+    for (const it of IDEAS) if (it.card) { it.cw = it.card.offsetWidth; it.ch = it.card.offsetHeight; }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* pointer parallax (damped) */
+  const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
+  window.addEventListener('pointermove', (e) => { ptr.tx = e.clientX / W * 2 - 1; ptr.ty = e.clientY / H * 2 - 1; }, { passive: true });
+
+  /* load Peter, then build the particles from him */
+  let ready = false, particles = null, bust = null;
+  // 4K photo textures on capable desktops, 2K on phones and weaker machines
+  const bustUrl = tier >= 1 && !isSmall ? '../assets/peter.glb' : '../assets/peter-m.glb';
+  loadBust(new URL(bustUrl, import.meta.url).href).then((b) => {
+    bust = new THREE.Mesh(b.geometry, bustMaterial(b.material, U));
+    bust.castShadow = bust.receiveShadow = tier === 2;
+    bustRig.add(bust);
+    // sharp photo textures at grazing angles
+    const maxA = renderer.capabilities.getMaxAnisotropy();
+    for (const t of [b.material.map, b.material.normalMap, b.material.metalnessMap]) if (t) { t.anisotropy = maxA; t.needsUpdate = true; }
+    // a soft beard/hair fringe where MSAA can resolve it (?nofur to compare)
+    const fur = tier > 0 && !/[?&]nofur/.test(location.search) ? furShells(b.geometry, b.material, U, tier === 2 ? 6 : 4) : null;
+    if (fur) bustRig.add(fur);
+    const count = tier === 2 ? 60000 : tier === 1 ? 34000 : 15000;
+    particles = createIdeaParticles({
+      samples: sampleSurface(b.geometry, count), count, map: b.material.map, U,
+      targets: world.blocks.map((w) => w.pos), tints: world.blocks.map((w) => w.tint.clone().convertSRGBToLinear()),
+    });
+    scene.add(particles);
+  }).catch((err) => console.warn('[PSK] bust unavailable', err)).then(() => world.modelsReady).finally(() => {
+    ready = true;
+    // one hidden frame of everything from high above uploads all geometry and the shadow programs too
+    const warm = () => {
+      try {
+        for (const b of world.blocks) b.group.visible = true;
+        const rp = post.composer.passes[0], cam = new THREE.PerspectiveCamera(70, camera.aspect, 0.1, 120);
+        cam.position.set(0, 26, 0.01); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+        const own = rp.camera; rp.camera = cam; post.composer.render(0); rp.camera = own;
+      } catch (e) { console.warn('[PSK] warm-up skipped', e); }
+    };
+    const reveal = () => { warm(); onReady?.(); };
+    // compile every shader behind the loader, including the blocks that are still hidden (light setup skips
+    // invisible objects; the next frame hides them again), so nothing stalls when they first appear.
+    // Compile against the composer's buffer: a render target selects different shader variants (no tone
+    // mapping, linear output) than the screen, so compiling for the screen would warm the wrong programs.
+    for (const b of world.blocks) b.group.visible = true;
+    const prevRT = renderer.getRenderTarget();
+    renderer.setRenderTarget(post.composer.readBuffer);
+    if (renderer.compileAsync) renderer.compileAsync(scene, camera).then(reveal, reveal);
+    else { renderer.compile(scene, camera); reveal(); }
+    renderer.setRenderTarget(prevRT);
+  });
+
+  /* ------------------------------------------------------------ loop */
+  const clock = new THREE.Clock();
+  let ps = 0, hs = 0, pv = 0, hv = 0, first = true, speed = 0;
+  const pos = new THREE.Vector3(), look = new THREE.Vector3(), v3 = new THREE.Vector3(), heroPos = at(-24, 10.6, 0.25), heroLook = new THREE.Vector3(0, -0.5, 0);
+
+  function frame() {
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const s = getScroll();
+    if (!s.active) { first = true; return; }
+    // the story follows the scroll on a critically damped spring: it eases into motion and out of it, so even a
+    // hard flick or a jump never starts or stops the camera abruptly (Lenis already smooths the wheel)
+    const prevPs = ps;
+    if (first || still) { ps = s.p; hs = s.hp; pv = hv = 0; }
+    else {
+      const w = reduce ? 14 : 3.4, n = Math.ceil(dt / 0.008), h = dt / n;
+      for (let j = 0; j < n; j++) {
+        pv += (w * w * (s.p - ps) - 2 * w * pv) * h;
+        pv = Math.max(-0.3, Math.min(0.3, pv));   // at most ~3 screens of story a second, however hard the flick
+        ps += pv * h;
+        hv += (w * w * (s.hp - hs) - 2 * w * hv) * h; hs += hv * h;
+      }
+    }
+    first = false;
+    // Igloo-style: the lens splits colour a touch while the story is moving fast, and settles when it stops
+    speed += (Math.min(1, Math.abs(ps - prevPs) / Math.max(dt, 1e-3) * 2.5) - speed) * Math.min(1, dt * 6);
+    post.grade.uniforms.uCA.value = 0.0022 + (reduce ? 0 : speed * 0.009);
+    const time = (U.uTime.value += dt);
+    ptr.x += (ptr.tx - ptr.x) * Math.min(1, dt * 2.5);
+    ptr.y += (ptr.ty - ptr.y) * Math.min(1, dt * 2.5);
+
+    /* the story: dissolve -> flight -> tour -> return */
+    const pp = reduce ? 1 : ps;                      // reduced motion: a still composition, no flight
+    U.uFlight.value = reduce ? 0 : range(ps, T.flight[0], T.flight[1]);
+    U.uReform.value = reduce ? 0 : range(ps, T.reform[0], T.reform[1]);
+    const arrived = reduce ? 1 : smooth(range(U.uFlight.value, 0.55, 1));
+    const tourKeys = TOUR.map((k2) => k2[0]);
+    const focusOf = (i) => (reduce ? 0.5 : 1 - smooth(clamp01(Math.abs(ps - tourKeys[i]) / 0.052)));
+    world.update(time, focusOf, () => arrived * (1 - 0.35 * U.uReform.value), dt,
+      (i) => (reduce ? 1 : clamp01((U.uFlight.value - 0.45 - i * 0.05) / 0.3)));
+    // the spotlight belongs to the projects: a shaft of light falls on the world in focus, never on Peter
+    let fi = 0, fv = 0;
+    for (let i = 0; i < world.blocks.length; i++) { const f = focusOf(i); if (f > fv) { fv = f; fi = i; } }
+    const fb = world.blocks[fi];
+    atmo.shaft.position.set(fb.pos.x, fb.pos.y + 2.1, fb.pos.z);
+    atmo.shaft.material.uniforms.uI.value = reduce ? 0 : smooth(fv) * arrived * (1 - U.uReform.value) * 1.6;
+    bustRig.rotation.y = (reduce ? 0 : Math.sin(time * 0.22) * 0.07) + ptr.x * 0.12;
+
+    /* camera */
+    const heroE = easeInOut(hs);
+    const aspect = W / H;
+    const inTour = reduce ? 0 : smooth(range(ps, T.tour[0] - 0.07, T.tour[0])) * (1 - smooth(range(ps, T.tour[1] + 0.02, T.tour[1] + 0.08)));
+    sampleRig(pp, pos, look);
+    pos.lerpVectors(heroPos, pos, heroE);
+    look.lerpVectors(heroLook, look, heroE);
+    // portrait screens: back away from the blocks so a whole block fits the narrow frame
+    if (aspect < 1) pos.sub(look).multiplyScalar(1 + (1 - aspect) * 0.95 * inTour).add(look);
+    if (camPin) {
+      const [az, el, R, ty] = camPin;
+      look.set(0, ty, 0);
+      pos.set(Math.sin(az * DEG) * Math.cos(el * DEG) * R, ty + Math.sin(el * DEG) * R, Math.cos(az * DEG) * Math.cos(el * DEG) * R);
+    }
+    if (camOverride) { pos.copy(camOverride.pos); look.copy(camOverride.look); }
+    if (!reduce && !camPin && !camOverride) {
+      pos.x += Math.sin(time * 0.13) * 0.08 + ptr.x * 0.22;
+      pos.y += Math.sin(time * 0.17) * 0.05 - ptr.y * 0.12;
+    }
+    camera.position.copy(pos);
+    camera.lookAt(look);
+    camera.fov = aspect < 1 ? 30 + (1 - aspect) * 22 : 30;
+    camera.updateProjectionMatrix();
+    // on wide screens the hero sits the bust to the right of the headline
+    // during the tour the block sits left of centre (above centre on phones) to leave room for its card
+    // and while the head comes apart it stays right of the captions
+    const intro = 1 - smooth(range(ps, 0.13, 0.23));
+    const shift = camPin || camOverride ? 0 : aspect > 1.15 ? W * 0.19 * (1 - heroE) + W * 0.12 * intro * heroE - W * 0.1 * inTour : 0;
+    const lift = camPin || camOverride || aspect > 1.15 ? 0 : H * 0.11 * inTour;
+    if (Math.abs(shift) > 0.5 || lift > 0.5) camera.setViewOffset(W, H, -shift, lift, W, H); else camera.clearViewOffset();
+    camera.updateMatrixWorld();
+
+    /* idea cards beside the block in focus */
+    for (const it of IDEAS) {
+      if (!it.card) continue;
+      it.vis = ready ? smooth(clamp01(focusOf(it.i) * 2.2 - 1.0)) * inTour : 0;   // reduced motion: no floating cards
+      // card beside the block's projected silhouette (below it on portrait screens)
+      const rpx = (0.95 * it.group.scale.x / Math.max(0.1, it.group.position.distanceTo(camera.position))) * (H / 2) / Math.tan(camera.fov * DEG / 2);
+      v3.copy(it.group.position).project(camera);
+      it.sx = (v3.x * 0.5 + 0.5) * W;
+      it.sy = (-v3.y * 0.5 + 0.5) * H;
+      it.side = it.sx < W * 0.62 ? 1 : -1;
+      const below = aspect <= 1.15;
+      const gap = rpx + (isSmall ? 10 : 26);
+      it.x = below ? (W - it.cw) / 2 : it.side > 0 ? it.sx + gap : it.sx - gap - it.cw;
+      it.y = below ? it.sy + rpx * 0.85 + 8 : it.sy - it.ch * 0.5;
+      it.x = Math.min(Math.max(it.x, 12), W - it.cw - 12);
+      it.y = Math.min(Math.max(it.y, 76), H - it.ch - 16);
+      const vis = it.vis;
+      it.card.style.transform = `translate3d(${it.x.toFixed(1)}px, ${it.y.toFixed(1)}px, 0) scale(${(0.94 + 0.06 * vis).toFixed(3)})`;
+      it.card.style.opacity = vis.toFixed(3);
+      const live = vis > 0.55;
+      if (live !== it.live) { it.live = live; it.card.classList.toggle('is-live', live); it.card.tabIndex = live ? 0 : -1; }
+      it.card.style.visibility = vis < 0.01 ? 'hidden' : 'visible';
+      if (it.line) {
+        const lx = it.side > 0 ? it.x : it.x + it.cw;
+        it.line.setAttribute('x1', (it.sx + it.side * rpx * 0.92).toFixed(1));
+        it.line.setAttribute('y1', it.sy.toFixed(1));
+        it.line.setAttribute('x2', lx.toFixed(1));
+        it.line.setAttribute('y2', (it.y + it.ch * 0.5).toFixed(1));
+        it.line.style.opacity = below ? '0' : (vis * 0.6).toFixed(3);
+      }
+    }
+
+    post.render(time);
+
+    // adaptive resolution: step the pixel ratio down while frames are slow
+    if (document.visibilityState === 'visible') {
+      perfT += dt; perfN++;
+      if (perfN >= 90) {
+        if (perfT / perfN > 1 / 40 && renderer.getPixelRatio() > 1) { renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() - 0.25)); resize(); }
+        perfT = 0; perfN = 0;
+      }
+    }
+  }
+  let perfT = 0, perfN = 0, camOverride = null;
+  onFrame(frame);
+  // debug: ?debug exposes renderer stats as window.__APP__.diagnostics()
+  if (/[?&]debug/.test(location.search)) {
+    renderer.info.autoReset = false;
+    window.__APP__ = {
+      diagnostics: () => {
+        const d = { ready, tier, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ...renderer.info.memory, programs: renderer.info.programs?.length };
+        renderer.info.reset();
+        return d;
+      },
+      // debug: frame block i from distance d, elevation el (rad), azimuth offset az (rad); no args = release
+      frameBlock: (i, d = 3.4, el = 0.32, az = 0) => {
+        if (i == null) { camOverride = null; return; }
+        const c = world.blocks[i].pos.clone().add(new THREE.Vector3(0, -0.1, 0));
+        const dir = new THREE.Vector3(-c.x, 0, -c.z).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), az);
+        camOverride = { look: c, pos: c.clone().addScaledVector(dir, d * Math.cos(el)).add(new THREE.Vector3(0, d * Math.sin(el), 0)) };
+      },
+      step: (n = 1) => { for (let i = 0; i < n; i++) frame(); return U.uTime.value; },   // render without rAF (hidden tabs)
+      scene, U, world, atmo, get particles() { return particles; }, get bust() { return bust; },
+      state: () => ({ ps, hs, flight: U.uFlight.value, reform: U.uReform.value, time: U.uTime.value, cam: camera.position.toArray().map((v) => +v.toFixed(2)) }),
+    };
+  }
+  return { camera, scene, renderer, isReady: () => ready };
+}
