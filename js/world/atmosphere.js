@@ -10,15 +10,19 @@ export function createAtmosphere({ U, dust = 2200 }) {
 
   // sky dome: near-black with a faint bottle-green glow low on the horizon, very slow drift
   const sky = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 24), new THREE.ShaderMaterial({
-    uniforms: { uTime: U.uTime },
+    uniforms: { uTime: U.uTime, uDay: U.uDay },
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: /* glsl */ `
-      uniform float uTime; varying vec3 vD;
+      uniform float uTime, uDay; varying vec3 vD;
       ${SNOISE}
       void main(){
         float h = vD.y;
         vec3 col = mix(vec3(0.016, 0.03, 0.026), vec3(0.004, 0.006, 0.006), smoothstep(-0.05, 0.6, h));
         col += vec3(0.02, 0.06, 0.05) * (1.0 - smoothstep(0.0, 0.35, abs(h - 0.04))) * (0.6 + 0.4 * snoise(vD * 2.0 + uTime * 0.02));
+        // daylight: a pale, slightly minty sky, brightest at the horizon
+        vec3 day = mix(vec3(1.5, 1.62, 1.5), vec3(0.8, 1.14, 1.08), smoothstep(-0.02, 0.62, h));
+        day = mix(day, vec3(1.22, 1.3, 1.16), smoothstep(-0.02, -0.4, h));
+        col = mix(col, day * (0.985 + 0.03 * snoise(vD * 2.0 + uTime * 0.02)), uDay);
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -53,7 +57,7 @@ export function createAtmosphere({ U, dust = 2200 }) {
   dg.setAttribute('position', new THREE.BufferAttribute(P, 3));
   dg.setAttribute('aR', new THREE.BufferAttribute(R, 1));
   const motes = new THREE.Points(dg, new THREE.ShaderMaterial({
-    uniforms: { uTime: U.uTime, uPixel: U.uPixel },
+    uniforms: { uTime: U.uTime, uPixel: U.uPixel, uDay: U.uDay },
     vertexShader: /* glsl */ `
       uniform float uTime, uPixel; attribute float aR; varying float vA;
       ${SNOISE}
@@ -67,7 +71,7 @@ export function createAtmosphere({ U, dust = 2200 }) {
         gl_PointSize = uPixel * (2.0 + 3.0 * aR) / -mv.z;
         vA = (0.15 + 0.35 * aR) * smoothstep(0.5, 3.0, -mv.z) * (1.0 - smoothstep(10.0, 22.0, -mv.z));
       }`,
-    fragmentShader: 'varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.95, 0.85) * smoothstep(0.5, 0.0, d) * vA, 1.0); }',
+    fragmentShader: 'uniform float uDay; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5), a = smoothstep(0.5, 0.0, d) * vA; gl_FragColor = vec4(mix(vec3(1.0, 0.95, 0.85) * a, vec3(0.42, 0.36, 0.2), uDay), mix(1.0, a * 0.8, uDay)); }',   // by day: pollen, with normal blending (scene.js)
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   }));
   motes.frustumCulled = false;

@@ -13,6 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&display=swap" rel="stylesheet">
+  <script>try{var t=localStorage.getItem('psk-theme');document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
   <link rel="stylesheet" href="../css/style.css">
   <meta name="robots" content="noindex, nofollow">
 </head>
@@ -21,16 +22,22 @@
   <header class="site-header" id="site-header">
     <a class="brand" href="../index.html" aria-label="Peter Skødt Knudsen, forside">
       <span class="brand__mark" aria-hidden="true"></span>
-      <span class="brand__name">Peter Skødt</span>
+      <span class="brand__name">Peter Skødt Knudsen</span>
       <span class="brand__sub">natur · kunst · håndværk</span>
     </a>
     <nav class="nav" id="nav" aria-label="Hovedmenu">
       <a href="../index.html#ydelser">Det laver Peter</a>
       <a href="../index.html#vaerker">Værker</a>
+      <a href="../index.html#priser">Priser</a>
       <a href="../index.html#om">Om Peter</a>
       <a href="../index.html#spoergsmaal">Spørgsmål</a>
+      <a href="../index.html#bo" data-airbnb-menu>Bo ved badesøen</a>
       <a class="btn btn--small" href="../index.html#planlaeg">Få et tilbud</a>
     </nav>
+    <button class="theme-btn" id="theme-btn" type="button" aria-label="Skift mellem lyst og mørkt tema">
+      <svg class="theme-btn__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
+      <svg class="theme-btn__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.3 8.3 0 0 1 9.4 4a8.3 8.3 0 1 0 10.6 10.6z"/></svg>
+    </button>
     <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Åbn menu"><span></span><span></span></button>
   </header>
 
@@ -45,7 +52,7 @@
           <p class="lead">En vild have er et hjem for bier, sommerfugle, fugle og frøer, og et sted, hvor man har lyst til at være. Vi sår, planter og bygger insekthoteller sammen.</p>
           <div class="idea-hero__cta">
             <a class="btn" href="../index.html?ydelse=vild-have#planlaeg">Få et tilbud <span aria-hidden="true">→</span></a>
-            <a class="btn btn--ghost" href="tel:+4500000000">Ring til Peter</a>
+            <a class="btn btn--ghost" href="tel:+4529431904">Ring til Peter</a>
           </div>
         </div>
         <figure class="idea-hero__img">
@@ -114,9 +121,9 @@
             <div>
               <h4>Kontakt</h4>
               <ul>
-                <li><a href="tel:+4500000000">+45 00 00 00 00</a></li>
-                <li><a href="mailto:kontakt@eksempel.dk">kontakt@eksempel.dk</a></li>
-                <li>Adresse, postnr. og by</li>
+                <li><a href="tel:+4529431904">+45 29 43 19 04</a></li>
+                <li><a href="mailto:peter_skoedt_knudsen@yahoo.dk">peter_skoedt_knudsen@yahoo.dk</a></li>
+                <li>Mejlsvej 79, 6800 Varde</li>
               </ul>
             </div>
             <div>
@@ -133,7 +140,7 @@
             <div>
               <h4>Virksomhed</h4>
               <ul>
-                <li>CVR 00 00 00 00</li>
+                <li>CVR 33983581</li>
                 <li><a href="https://www.instagram.com/peterskdt_nature/" target="_blank" rel="noopener">Instagram @peterskdt_nature</a></li>
               </ul>
             </div>

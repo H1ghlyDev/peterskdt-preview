@@ -594,13 +594,14 @@ const DIORAMA = {
     const grp = new THREE.Group();
     grp.add(slab('meadow', 'earth'));
     const n = rich ? 2800 : 1400, grass = new THREE.InstancedMesh(bladeGeometry(0.016), swaying(new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide }), U), n);
-    // a mown corner at the front-left where people stand, and room for the insect hotel at the back-right
-    const clear = (x, z) => (z > 0.16 && x < 0.12) || (x > 0.28 && z < -0.16);
+    // a mown corner at the front-left where people stand, and a clearing at the front-right for the deadwood
+    const clear = (x, z) => (z > 0.16 && x < 0.12) || (x > 0.08 && z > -0.1);
+    const PUDDLE = [0.53, 0.46];
     const crowd = [[-0.32, 0.36], [-0.05, 0.52], [-0.5, 0.1]];              // where the people stand: nothing grows through them
     const free = (x, z, d) => crowd.every(([a, c]) => Math.hypot(x - a, z - c) > d);
     const spot = () => { let x, z; do { x = (r() * 2 - 1) * (HALF - 0.03); z = (r() * 2 - 1) * (HALF - 0.03); } while (clear(x, z) && r() < 0.92); return P.set(x, FLOOR, z); };
     for (let i = 0; i < n; i++) {
-      do spot(); while (!free(P.x, P.z, 0.06));
+      do spot(); while (!free(P.x, P.z, 0.06) || Math.hypot(P.x - PUDDLE[0], P.z - PUDDLE[1]) < 0.2);
       E.set((r() - 0.5) * 0.5, r() * 6.3, (r() - 0.5) * 0.5);
       grass.setMatrixAt(i, M4.compose(P, Q.setFromEuler(E), S.set(1, 0.05 + r() * r() * 0.13, 1)));
       grass.setColorAt(i, C.setHSL(0.2 + r() * 0.1, 0.4 + r() * 0.3, 0.16 + r() * 0.2));
@@ -624,7 +625,7 @@ const DIORAMA = {
     const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0025, 0.0035, 1, 4).translate(0, 0.5, 0), swaying(new THREE.MeshStandardMaterial({ color: 0x3d5a22, roughness: 0.7 }), U), nf);
     const hues = [[0.13, 0.95, 0.55], [0.12, 0.05, 0.95], [0.12, 0.05, 0.95], [0.62, 0.7, 0.55], [0.99, 0.8, 0.5], [0.8, 0.45, 0.65]];
     for (let i = 0; i < nf; i++) {
-      do spot(); while (!free(P.x, P.z, 0.14));
+      do spot(); while (!free(P.x, P.z, 0.14) || (P.x > 0.04 && P.z > -0.14));
       const hgt = 0.07 + r() * 0.13;
       stems.setMatrixAt(i, M4.compose(P, Q.identity(), S.set(1, hgt, 1)));
       P.y = FLOOR + hgt;
@@ -633,26 +634,21 @@ const DIORAMA = {
       heads.setColorAt(i, C.setHSL(h[0], h[1], h[2]));
     }
     grp.add(stems, heads);
-    // insect hotel: a little wooden house on legs, packed with log ends, reed tubes and holes
-    const hotel = new THREE.Group(), hw = surface('plank', 'plank', { roughness: 0.75 });
-    const board = (w, h, d, x, y, z, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hw); m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true; hotel.add(m); };
-    board(0.2, 0.26, 0.012, 0, 0.19, -0.045); board(0.012, 0.26, 0.1, -0.094, 0.19, 0); board(0.012, 0.26, 0.1, 0.094, 0.19, 0);
-    board(0.2, 0.012, 0.1, 0, 0.065, 0); board(0.2, 0.012, 0.1, 0, 0.19, 0);
-    board(0.15, 0.012, 0.13, -0.052, 0.352, 0, 0.62); board(0.15, 0.012, 0.13, 0.052, 0.352, 0, -0.62);
-    for (const lx of [-0.08, 0.08]) hotel.add(rod(v3(lx, 0, 0), v3(lx, 0.06, 0), 0.007, 0.007, hw, 6));
-    const endWood = new THREE.MeshStandardMaterial({ color: 0xc9a77a, roughness: 0.8 }), barkM = new THREE.MeshStandardMaterial({ color: 0x5a4636, roughness: 0.9 });
-    const logs = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 12).rotateX(Math.PI / 2), [barkM, endWood, endWood], 40);
-    const holes = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 10), new THREE.MeshBasicMaterial({ color: 0x1b140e }), 120);
-    let li = 0, hi = 0;
-    for (const [y0, y1] of [[0.072, 0.184], [0.197, 0.315]]) {
-      for (let y = y0 + 0.016; y < y1 - 0.01; y += 0.03) for (let x = -0.075; x < 0.08; x += 0.03) {
-        const rr = 0.012 + r() * 0.004, yy = Math.min(y + (r() - 0.5) * 0.004, y1 - rr);
-        logs.setMatrixAt(li++, M4.compose(P.set(x + (r() - 0.5) * 0.004, yy, 0.004), Q.identity(), S.set(rr, rr, 0.09)));
-        for (let k = 0; k < 3 && hi < 120; k++) holes.setMatrixAt(hi++, M4.compose(P.set(x + (r() - 0.5) * 0.012, yy + (r() - 0.5) * 0.012, 0.0505), Q.identity(), S.setScalar(0.0018 + r() * 0.0015)));
+    // a puddle in the clearing, beside the fallen trunk and the boulder (Tripo models, see MODELS)
+    const blob = (R, seed) => {
+      const sh = new THREE.Shape(), N = 40;
+      for (let i = 0; i <= N; i++) {
+        const t = (i % N) / N * Math.PI * 2, rr = R * (1 + 0.32 * Math.sin(t * 2 + seed) * Math.cos(t * 3 - seed * 0.7) + 0.12 * Math.sin(t * 7 + seed * 2));
+        const px = Math.cos(t) * rr * 1.35, py = Math.sin(t) * rr * 0.85;
+        if (i) sh.lineTo(px, py); else sh.moveTo(px, py);
       }
-    }
-    logs.count = li; holes.count = hi; hotel.add(logs, holes);
-    hotel.position.set(0.47, FLOOR, -0.4); hotel.rotation.y = -0.45; grp.add(hotel);
+      return new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2);
+    };
+    const mud = new THREE.Mesh(blob(0.135, 1.7), new THREE.MeshStandardMaterial({ color: 0x2c2518, roughness: 0.95 }));
+    mud.position.set(PUDDLE[0], FLOOR + 0.003, PUDDLE[1]); mud.receiveShadow = true;
+    const pool = new THREE.Mesh(blob(0.11, 1.7), new THREE.MeshStandardMaterial({ color: 0x2f5a58, roughness: 0.08, metalness: 0.2, envMapIntensity: 3 }));
+    pool.position.set(PUDDLE[0], FLOOR + 0.0055, PUDDLE[1]);
+    grp.add(mud, pool);
     // butterflies and bees
     const wingGeo = new THREE.CircleGeometry(0.024, 12).scale(1, 0.75, 1).rotateX(-Math.PI / 2).translate(0.022, 0, 0);
     const bodyGeo = new THREE.CapsuleGeometry(0.0035, 0.022, 2, 6).rotateX(Math.PI / 2), bodyM = new THREE.MeshStandardMaterial({ color: 0x1a1a1a });
@@ -817,6 +813,9 @@ const MODELS = {
     place(grp, figure('talk', { cap: true }), 0.58, FLOOR, 0.38, -2.2);
   } },
   genbrugstrae: { height: 0.5, at: [0.02, FLOOR, -0.06], rotY: -0.5 },
+  // deadwood instead of an insect hotel (Peter's wish): a fallen trunk with branches, a boulder, and a puddle in the world itself
+  'vild-have': [{ file: 'deadwood', replace: 'none', width: 0.6, at: [0.43, FLOOR, 0.13], rotY: 1.25 },
+    { file: 'boulder', replace: 'none', height: 0.15, at: [0.2, FLOOR, 0.47], rotY: 0.6 }],
   stenportal: { height: 0.62, at: [0, FLOOR, -0.02], rotY: 0 },
   traeterrasse: [{ width: 1.0, at: [-0.08, FLOOR, 0.14], rotY: 0.35, after(grp) {
     place(grp, figure('carry', { prop: 'board' }), 0.64, FLOOR, 0.3, -2.4);

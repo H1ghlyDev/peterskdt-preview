@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { onFrame } from './ticker.js';
-import { loadBust, bustMaterial, sampleSurface, furShells } from './world/bust.js';
+import { getTheme, onTheme } from './theme.js';
+import { loadBust, loadViews, bustMaterial, texturedMaterial, humanMaterial, sampleSurface, furShells } from './world/bust.js';
 import { createIdeaParticles } from './world/particles.js';
 import { createBlocks, BLOCK } from './world/blocks.js';
 import { createAtmosphere, FOG } from './world/atmosphere.js';
@@ -92,10 +93,11 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
   scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 120);
 
-  const U = { uTime: { value: 0 }, uFlight: { value: 0 }, uReform: { value: 0 }, uPixel: { value: 300 } };
+  const U = { uTime: { value: 0 }, uFlight: { value: 0 }, uReform: { value: 0 }, uPixel: { value: 300 }, uDay: { value: getTheme() === 'light' ? 1 : 0 } };
 
   /* light: warm key on the bust, a cool mint rim behind, a whisper of fill */
-  scene.add(new THREE.HemisphereLight(0xb9b4aa, 0x0d0c0a, 0.2));   // warm-neutral sky: no green cast on skin and hair
+  const hemi = new THREE.HemisphereLight(0xb9b4aa, 0x0d0c0a, 0.2);
+  scene.add(hemi);   // warm-neutral sky: no green cast on skin and hair
   // key: soft daylight from the front-right at ~25 degrees, low enough to reach under the cap's brim (as in his photos)
   const key = new THREE.SpotLight(0xfff3e8, 62, 24, 0.45, 0.9, 1.6);
   key.position.set(4.2, 3.4, 7.2);
@@ -112,7 +114,7 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
   fill.target.position.set(0, -0.3, 0);
   scene.add(fill, fill.target);
   // rims as narrow spots on the bust only; they cast shadows so they can't shine through the head onto the face
-  const rim = new THREE.SpotLight(0x8fe6c4, tier === 2 ? 2.4 : 0.9, 0, 0.36, 0.6, 0);
+  const rim = new THREE.SpotLight(0xa9e2cc, tier === 2 ? 1.5 : 0.6, 0, 0.36, 0.6, 0);   // softer: it turned his dark hair green
   rim.position.set(-5, 3, -6);
   const rim2 = new THREE.SpotLight(0xffc89a, tier === 2 ? 0.7 : 0.3, 0, 0.42, 0.6, 0);
   rim2.position.set(5, 1, -4);
@@ -164,17 +166,27 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
 
   /* load Peter, then build the particles from him */
   let ready = false, particles = null, bust = null;
-  // 4K photo textures on capable desktops, 2K on phones and weaker machines
-  const bustUrl = tier >= 1 && !isSmall ? '../assets/peter.glb' : '../assets/peter-m.glb';
-  loadBust(new URL(bustUrl, import.meta.url).href).then((b) => {
-    bust = new THREE.Mesh(b.geometry, bustMaterial(b.material, U));
+  // Peter, a photoreal 3D model built from his own photos (front and both sides); ?sculpt shows him as one of his
+  // reclaimed-wood slat sculptures, ?photo the older fitted head with his photos projected onto it.
+  // 4K textures on capable desktops, 2K on phones and weaker machines
+  const photo = /[?&]photo/.test(location.search), sculpt = /[?&]sculpt/.test(location.search);
+  const big = tier >= 1 && !isSmall;
+  const pick = (name) => `../assets/${name}${big ? '' : '-m'}.glb`;
+  const bustUrl = pick(photo ? 'peter' : sculpt ? 'peter-sculpt' : 'peter-human');
+  const viewsUrl = (f) => new URL(`../assets/peter-views/${f}`, import.meta.url).href;
+  Promise.all([loadBust(new URL(bustUrl, import.meta.url).href),
+    // phones too: the face needs the full photo
+    !photo ? null : loadViews(viewsUrl('views.json'), viewsUrl('views.webp')).catch((e) => { console.warn('[PSK] photo views unavailable', e); return null; }),
+  ]).then(([b, views]) => {
+    bust = new THREE.Mesh(b.geometry, photo ? bustMaterial(b.material, U, views) : sculpt ? texturedMaterial(b.material, U, 0.78) : humanMaterial(b.material, U));
     bust.castShadow = bust.receiveShadow = tier === 2;
     bustRig.add(bust);
     // sharp photo textures at grazing angles
     const maxA = renderer.capabilities.getMaxAnisotropy();
     for (const t of [b.material.map, b.material.normalMap, b.material.metalnessMap]) if (t) { t.anisotropy = maxA; t.needsUpdate = true; }
     // a soft beard/hair fringe where MSAA can resolve it (?nofur to compare)
-    const fur = tier > 0 && !/[?&]nofur/.test(location.search) ? furShells(b.geometry, b.material, U, tier === 2 ? 6 : 4) : null;
+    // with his photos projected the real beard edges show, and lit CG strands only add dashes along grazing folds
+    const fur = tier > 0 && !views && !/[?&]nofur/.test(location.search) ? furShells(b.geometry, b.material, U, tier === 2 ? 6 : 4) : null;
     if (fur) bustRig.add(fur);
     const count = tier === 2 ? 60000 : tier === 1 ? 34000 : 15000;
     particles = createIdeaParticles({
@@ -184,6 +196,7 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
     scene.add(particles);
   }).catch((err) => console.warn('[PSK] bust unavailable', err)).then(() => world.modelsReady).finally(() => {
     ready = true;
+    applyDay();
     // one hidden frame of everything from high above uploads all geometry and the shadow programs too
     const warm = () => {
       try {
@@ -206,6 +219,23 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
     renderer.setRenderTarget(prevRT);
   });
 
+  /* light theme: the same story by daylight. Only uniforms, colours and blending change, so nothing recompiles */
+  let dayTarget = U.uDay.value;
+  const DAY_FOG = new THREE.Color(0xdfeee4), FLOOR_NIGHT = new THREE.Color(0x050706), FLOOR_DAY = new THREE.Color(0xe6efe6);
+  function applyDay() {
+    const d = U.uDay.value, blend = d < 0.5 ? THREE.AdditiveBlending : THREE.NormalBlending;
+    scene.fog.color.lerpColors(FOG, DAY_FOG, d);
+    scene.fog.density = lerp(0.045, 0.016, d);
+    hemi.intensity = lerp(0.2, 1.1, d);
+    post.bloomPass.strength = lerp(0.5, 0, d);
+    post.grade.uniforms.uVig.value = lerp(0.9, 0.12, d);
+    atmo.floor.material.color.lerpColors(FLOOR_NIGHT, FLOOR_DAY, d);
+    atmo.motes.material.blending = blend;
+    if (particles) particles.material.blending = blend;
+  }
+  onTheme((t) => { dayTarget = t === 'light' ? 1 : 0; });
+  applyDay();
+
   /* ------------------------------------------------------------ loop */
   const clock = new THREE.Clock();
   let ps = 0, hs = 0, pv = 0, hv = 0, first = true, speed = 0;
@@ -214,7 +244,12 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.05);
     const s = getScroll();
-    if (!s.active) { first = true; return; }
+    if (!s.active) { first = true; if (U.uDay.value !== dayTarget) { U.uDay.value = dayTarget; applyDay(); } return; }
+    if (U.uDay.value !== dayTarget) {
+      const dd = dayTarget - U.uDay.value, step = (still ? 1 : dt * 2.4) * Math.sign(dd);   // a slow sunrise / dusk
+      U.uDay.value = Math.abs(dd) <= Math.abs(step) ? dayTarget : U.uDay.value + step;
+      applyDay();
+    }
     // the story follows the scroll on a critically damped spring: it eases into motion and out of it, so even a
     // hard flick or a jump never starts or stops the camera abruptly (Lenis already smooths the wheel)
     const prevPs = ps;
@@ -231,7 +266,7 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
     first = false;
     // Igloo-style: the lens splits colour a touch while the story is moving fast, and settles when it stops
     speed += (Math.min(1, Math.abs(ps - prevPs) / Math.max(dt, 1e-3) * 2.5) - speed) * Math.min(1, dt * 6);
-    post.grade.uniforms.uCA.value = 0.0022 + (reduce ? 0 : speed * 0.009);
+    post.grade.uniforms.uCA.value = lerp(0.0022, 0.0008, U.uDay.value) + (reduce ? 0 : speed * 0.009);   // less fringing by day
     const time = (U.uTime.value += dt);
     ptr.x += (ptr.tx - ptr.x) * Math.min(1, dt * 2.5);
     ptr.y += (ptr.ty - ptr.y) * Math.min(1, dt * 2.5);
@@ -284,6 +319,7 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
     const lift = camPin || camOverride || aspect > 1.15 ? 0 : H * 0.11 * inTour;
     if (Math.abs(shift) > 0.5 || lift > 0.5) camera.setViewOffset(W, H, -shift, lift, W, H); else camera.clearViewOffset();
     camera.updateMatrixWorld();
+    if (bust) { bust.updateWorldMatrix(true, false); bust.worldToLocal(bust.material.userData.camObj.value.copy(camera.position)); }
 
     /* idea cards beside the block in focus */
     for (const it of IDEAS) {
@@ -347,7 +383,7 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
         camOverride = { look: c, pos: c.clone().addScaledVector(dir, d * Math.cos(el)).add(new THREE.Vector3(0, d * Math.sin(el), 0)) };
       },
       step: (n = 1) => { for (let i = 0; i < n; i++) frame(); return U.uTime.value; },   // render without rAF (hidden tabs)
-      scene, U, world, atmo, get particles() { return particles; }, get bust() { return bust; },
+      scene, camera, U, world, atmo, get particles() { return particles; }, get bust() { return bust; },
       state: () => ({ ps, hs, flight: U.uFlight.value, reform: U.uReform.value, time: U.uTime.value, cam: camera.position.toArray().map((v) => +v.toFixed(2)) }),
     };
   }

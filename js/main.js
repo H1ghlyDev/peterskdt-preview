@@ -226,6 +226,26 @@ form.addEventListener('submit', async (e) => {
   }
 });
 
+/* ------------------------------------------------ consultant visit booking */
+const visit = $('#visit');
+visit.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const status = $('#visit-status'), f = new FormData(visit), g = (k) => (f.get(k) || '-').toString().trim() || '-';
+  const subject = `Konsulentbesøg: ${g('navn')}`;
+  const body = [`Navn: ${g('navn')}`, `Telefon: ${g('telefon')}`, `E-mail: ${g('email')}`, `Sted: ${g('adresse')}`, `Tidspunkt: ${g('tid')}`, '', 'Drømmen:', g('besked')].join('\n');
+  const mailto = `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  if (!SITE.formEndpoint) { location.href = mailto; status.textContent = 'Dit mailprogram åbner nu med bookingen udfyldt. Tryk send, så har Peter den.'; return; }
+  try {
+    f.append('_subject', subject);
+    const r = await fetch(SITE.formEndpoint, { method: 'POST', body: f, headers: { Accept: 'application/json' } });
+    if (!r.ok) throw new Error(r.status);
+    status.textContent = 'Tak! Peter vender tilbage og aftaler en dag.';
+    visit.reset();
+  } catch {
+    status.innerHTML = `Det lykkedes ikke at sende. <a href="${mailto}">Send den som e-mail i stedet</a>.`;
+  }
+});
+
 new IntersectionObserver(([e]) => { plannerInView = e.isIntersecting; onScroll(); }, { threshold: 0.15 }).observe($('#planlaeg'));
 show(0);
 summarize();

@@ -16,6 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&display=swap" rel="stylesheet">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin>
+  <script>try{var t=localStorage.getItem('psk-theme');document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){document.documentElement.dataset.theme='dark'}</script>
   <link rel="stylesheet" href="css/style.css">
   <script type="importmap">
     {
@@ -34,16 +35,22 @@
   <header class="site-header is-dark" id="site-header">
     <a class="brand" href="#top" aria-label="Peter Skødt Knudsen, til toppen">
       <span class="brand__mark" aria-hidden="true"></span>
-      <span class="brand__name">Peter Skødt</span>
+      <span class="brand__name">Peter Skødt Knudsen</span>
       <span class="brand__sub">natur · kunst · håndværk</span>
     </a>
     <nav class="nav" id="nav" aria-label="Hovedmenu">
       <a href="#ydelser">Det laver Peter</a>
       <a href="#vaerker">Værker</a>
+      <a href="#priser">Priser</a>
       <a href="#om">Om Peter</a>
       <a href="#spoergsmaal">Spørgsmål</a>
+      <a href="#bo" data-airbnb-menu>Bo ved badesøen</a>
       <a class="btn btn--small" href="#planlaeg">Få et tilbud</a>
     </nav>
+    <button class="theme-btn" id="theme-btn" type="button" aria-label="Skift mellem lyst og mørkt tema">
+      <svg class="theme-btn__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
+      <svg class="theme-btn__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.3 8.3 0 0 1 9.4 4a8.3 8.3 0 1 0 10.6 10.6z"/></svg>
+    </button>
     <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="Åbn menu"><span></span><span></span></button>
   </header>
 
@@ -57,7 +64,7 @@
         <div class="hero__cta" data-hero>
           <a class="btn" href="#planlaeg">Fortæl om dit projekt <span aria-hidden="true">→</span></a>
           <!-- HERO_PHONE:START -->
-          <a class="hero__phone" href="tel:+4500000000">eller ring på +45 00 00 00 00</a>
+          <a class="hero__phone" href="tel:+4529431904">eller ring på +45 29 43 19 04</a>
           <!-- HERO_PHONE:END -->
         </div>
         <ul class="hero__points" data-hero>
@@ -114,7 +121,7 @@
               <a class="svc__img" href="ideer/genbrugstrae.html" tabindex="-1" aria-hidden="true"><img src="assets/ideer/genbrugstrae.svg" alt="" loading="lazy" width="1200" height="900"></a>
               <div>
                 <h3><a href="ideer/genbrugstrae.html">Skulpturer af genbrugstræ</a></h3>
-                <p>Skulpturer af planker, bjælker og drivtræ med en historie.</p>
+                <p>Skulpturer af planker, bjælker og drivtømmer med en historie. At samle træet, skære til og ramme proportionerne.</p>
                 <p class="svc__for">At samle træet, skære, bygge og samle</p>
               </div>
               <div class="svc__actions">
@@ -126,7 +133,7 @@
               <a class="svc__img" href="ideer/stenportal.html" tabindex="-1" aria-hidden="true"><img src="assets/ideer/stenportal.svg" alt="" loading="lazy" width="1200" height="900"></a>
               <div>
                 <h3><a href="ideer/stenportal.html">Stenportal</a></h3>
-                <p>Portaler og buer i tørmuret sten, der markerer en overgang.</p>
+                <p>Portaler og buer i natursten, mursten, klippeblokke der markerer en indgang.</p>
                 <p class="svc__for">Haver, stier, skoler og parker</p>
               </div>
               <div class="svc__actions">
@@ -216,7 +223,7 @@
           </figure>
           <div class="about__text">
             <h2>Om Peter</h2>
-            <p class="about__lead">Peter Skødt Knudsen er billedhugger, kunstner og håndværker. Hans drivkraft er enkel: at forbinde mennesker med naturen, på alle de måder han kan finde på.</p>
+            <p class="about__lead">Peter Skødt Knudsen er biolog, kunstner og håndværker. Hans drivkraft er enkel: at forbinde mennesker med naturen, på alle de måder han kan finde på.</p>
             <p>Han arbejder med sten, træ, vand og planter, og han lader materialet og stedet bestemme meget. En skulptur, en vild have eller en svømmesø skal ikke bare stå der. Den skal høre til.</p>
             <p>Du har én person at tale med hele vejen, fra den første snak og skitse til det færdige værk står på plads.</p>
             <blockquote>“Naturen er den største billedhugger. Kunsten er at lytte.”</blockquote>
@@ -240,6 +247,64 @@
         </div>
       </section>
 
+      <!-- Prices and consultant visit -->
+      <section class="prices" id="priser">
+        <div class="wrap prices__grid">
+          <div>
+            <header class="sec-head">
+              <h2>Priser</h2>
+              <p>Hvert projekt er forskelligt, så prisen afhænger af sted, størrelse og materialer. Du får en pris sammen med forslaget, når Peter har set stedet.</p>
+            </header>
+            <!-- PRICES:START -->
+          <ul class="price-list">
+              <li class="price price--visit"><a href="#visit">Konsulentbesøg</a><span>Pris efter aftale</span></li>
+              <li class="price"><a href="ideer/badesoe.html">Badesø</a><span>Pris efter aftale</span></li>
+              <li class="price"><a href="ideer/genbrugstrae.html">Skulpturer af genbrugstræ</a><span>Pris efter aftale</span></li>
+              <li class="price"><a href="ideer/stenportal.html">Stenportal</a><span>Pris efter aftale</span></li>
+              <li class="price"><a href="ideer/vild-have.html">Vild have, blomster og insekter</a><span>Pris efter aftale</span></li>
+              <li class="price"><a href="ideer/traeterrasse.html">Træterrasser, også i trætoppen</a><span>Pris efter aftale</span></li>
+              <li class="price"><a href="ideer/vaegmalerier.html">Vægmalerier</a><span>Pris efter aftale</span></li>
+            </ul>
+            <!-- PRICES:END -->
+          </div>
+          <form class="form visit" id="visit">
+            <h3>Book et konsulentbesøg</h3>
+            <p class="visit__lead">Peter kommer ud og ser stedet, og I taler idéer, muligheder og budget igennem.</p>
+            <div class="field-row">
+              <label class="field">Navn<input name="navn" autocomplete="name" required></label>
+              <label class="field">Telefon<input name="telefon" type="tel" autocomplete="tel" required></label>
+            </div>
+            <label class="field">E-mail<input name="email" type="email" autocomplete="email"></label>
+            <label class="field">Hvor skal Peter komme ud?<input name="adresse" autocomplete="street-address" placeholder="Adresse og by" required></label>
+            <label class="field">Hvornår passer det dig? <small>Fx hverdage efter kl. 16</small><input name="tid"></label>
+            <label class="field">Hvad drømmer du om? <small>Valgfrit</small><textarea name="besked" rows="3"></textarea></label>
+            <button class="btn" type="submit">Book konsulentbesøg</button>
+            <p class="visit__status" id="visit-status" role="status"></p>
+          </form>
+        </div>
+      </section>
+
+      <!-- Testimonials and Trustpilot -->
+      <section class="voices" id="udtalelser">
+        <div class="wrap">
+          <header class="sec-head">
+            <h2>Udtalelser</h2>
+          </header>
+          <div class="voices__grid">
+            <!-- TESTIMONIALS:START -->
+          <div class="voice voice--empty"><p>De første udtalelser er på vej. Her kommer kunderne selv til orde, når de har bygget med.</p></div>
+            <!-- TESTIMONIALS:END -->
+            <aside class="voice voice--tp">
+              <span class="voice__stars" aria-hidden="true">☆☆☆☆☆</span>
+              <h3>Trustpilot</h3>
+              <p>Har du bygget sammen med Peter? Din oplevelse hjælper den næste, der går rundt med en idé.</p>
+              <a class="btn btn--ghost" data-trustpilot href="#" target="_blank" rel="noopener" hidden>Skriv en anmeldelse</a>
+              <a class="link-arrow" href="mailto:peter_skoedt_knudsen@yahoo.dk?subject=Min%20udtalelse">Send en udtalelse til Peter <span aria-hidden="true">→</span></a>
+            </aside>
+          </div>
+        </div>
+      </section>
+
       <!-- Planner -->
       <section class="planner" id="planlaeg">
         <div class="wrap planner__grid">
@@ -256,7 +321,7 @@
                 <dt>Tidspunkt</dt><dd data-sum="tid">–</dd>
               </dl>
               <!-- PLANNER_CONTACT:START -->
-          <p class="summary__contact">Hellere ringe eller skrive?<br><a href="tel:+4500000000">+45 00 00 00 00</a> · <a href="mailto:kontakt@eksempel.dk">kontakt@eksempel.dk</a></p>
+          <p class="summary__contact">Hellere ringe eller skrive?<br><a href="tel:+4529431904">+45 29 43 19 04</a> · <a href="mailto:peter_skoedt_knudsen@yahoo.dk">peter_skoedt_knudsen@yahoo.dk</a></p>
               <!-- PLANNER_CONTACT:END -->
             </aside>
           </div>
@@ -358,6 +423,19 @@
       </section>
 
       <!-- FAQ -->
+      <!-- Stay at the pond (Airbnb) -->
+      <section class="stay" id="bo">
+        <div class="wrap stay__grid">
+          <figure class="stay__photo"><img src="assets/vaerker/bo-badesoe.webp" alt="Peters hjem med badesø i aftenlys" loading="lazy"></figure>
+          <div class="stay__text">
+            <h2>Prøv at bo med en badesø</h2>
+            <p class="stay__lead">Book en overnatning i Peters hjem med badesø og det hele. Tjek det ud med familien, og find ud af, om det er noget for jer, med et weekendophold.</p>
+            <p class="stay__facts">Bondegårdsophold i Varde · 5 soveværelser · 7 senge · 1 badeværelse</p>
+            <a class="btn" data-airbnb href="#" target="_blank" rel="noopener" hidden>Book på Airbnb <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </section>
+
       <section class="faq" id="spoergsmaal">
         <div class="wrap faq__grid">
           <header class="sec-head">
@@ -393,9 +471,9 @@
             <div>
               <h4>Kontakt</h4>
               <ul>
-                <li><a href="tel:+4500000000">+45 00 00 00 00</a></li>
-                <li><a href="mailto:kontakt@eksempel.dk">kontakt@eksempel.dk</a></li>
-                <li>Adresse, postnr. og by</li>
+                <li><a href="tel:+4529431904">+45 29 43 19 04</a></li>
+                <li><a href="mailto:peter_skoedt_knudsen@yahoo.dk">peter_skoedt_knudsen@yahoo.dk</a></li>
+                <li>Mejlsvej 79, 6800 Varde</li>
               </ul>
             </div>
             <div>
@@ -412,7 +490,7 @@
             <div>
               <h4>Virksomhed</h4>
               <ul>
-                <li>CVR 00 00 00 00</li>
+                <li>CVR 33983581</li>
                 <li><a href="https://www.instagram.com/peterskdt_nature/" target="_blank" rel="noopener">Instagram @peterskdt_nature</a></li>
               </ul>
             </div>
@@ -430,7 +508,7 @@
   <div class="sticky-cta" id="sticky-cta">
     <a class="btn" href="#planlaeg">Få et tilbud</a>
     <!-- STICKY_PHONE:START -->
-          <a class="btn btn--ghost" href="tel:+4500000000" aria-label="Ring til Peter">Ring</a>
+          <a class="btn btn--ghost" href="tel:+4529431904" aria-label="Ring til Peter">Ring</a>
     <!-- STICKY_PHONE:END -->
   </div>
 

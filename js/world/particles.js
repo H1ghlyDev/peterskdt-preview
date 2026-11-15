@@ -19,13 +19,13 @@ export function createIdeaParticles({ samples, count, map, targets, tints, U }) 
 
   const m = new THREE.ShaderMaterial({
     uniforms: {
-      uFlight: U.uFlight, uReform: U.uReform, uTime: U.uTime, uPixel: U.uPixel,
+      uFlight: U.uFlight, uReform: U.uReform, uTime: U.uTime, uPixel: U.uPixel, uDay: U.uDay,
       uMap: { value: map },
       uTargets: { value: targets },
       uTints: { value: tints },
     },
     vertexShader: /* glsl */ `
-      uniform float uFlight, uReform, uTime, uPixel;
+      uniform float uFlight, uReform, uTime, uPixel, uDay;
       uniform sampler2D uMap;
       uniform vec3 uTargets[${targets.length}];
       uniform vec3 uTints[${targets.length}];
@@ -63,7 +63,7 @@ export function createIdeaParticles({ samples, count, map, targets, tints, U }) 
           p = S + normalize(aNormal) * 0.04 + vec3(0.0, ph * 1.5, 0.0)
             + ph * 0.45 * vec3(snoise(vec3(aRand.yz * 9.0, uTime * 0.12)), 0.0, snoise(vec3(aRand.zw * 9.0, uTime * 0.12)));
           vCol = vec3(1.0, 0.78, 0.42) * 1.6;
-          vA = amb * sin(3.14159 * ph) * smoothstep(0.35, 0.6, 1.0 - rel) * 0.9;
+          vA = amb * sin(3.14159 * ph) * smoothstep(0.35, 0.6, 1.0 - rel) * 0.9 * mix(1.0, smoothstep(0.12, 0.3, ph), uDay);   // by day only once they float
           size = 2.4 + 2.0 * aRand.z;
         }
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -72,11 +72,13 @@ export function createIdeaParticles({ samples, count, map, targets, tints, U }) 
         if (vA < 0.002) gl_PointSize = 0.0;
       }`,
     fragmentShader: /* glsl */ `
-      varying vec3 vCol; varying float vA;
+      uniform float uDay; varying vec3 vCol; varying float vA;
       void main(){
         float d = length(gl_PointCoord - 0.5);
         float a = smoothstep(0.5, 0.0, d), core = smoothstep(0.2, 0.0, d);
-        gl_FragColor = vec4(vCol * (a * a * 0.55 + core * 0.8) * vA, 1.0);
+        vec3 night = vCol * (a * a * 0.55 + core * 0.8) * vA;
+        // additive light vanishes on a bright sky, so by day the ideas are solid colour with normal blending (scene.js)
+        gl_FragColor = vec4(mix(night, min(vCol, vec3(1.5)) * 0.5, uDay), mix(1.0, clamp((a * a * 0.8 + core * 0.7) * vA * 1.6, 0.0, 1.0), uDay));
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });

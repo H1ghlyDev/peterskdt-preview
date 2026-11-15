@@ -8,15 +8,25 @@ export const SITE = {
   tagline: 'Forbinder mennesker med naturen — på alle tænkelige måder.',
   instagram: 'https://www.instagram.com/peterskdt_nature/',
   instagramHandle: '@peterskdt_nature',
-  // TODO: Indsæt de rigtige oplysninger før siden går live.
-  email: 'kontakt@eksempel.dk',
-  phone: '+45 00 00 00 00',
-  cvr: '00 00 00 00',
-  address: 'Adresse, postnr. og by',
+  email: 'peter_skoedt_knudsen@yahoo.dk',
+  phone: '+45 29 43 19 04',
+  cvr: '33983581',
+  address: 'Mejlsvej 79, 6800 Varde',
+  // Peters hjem med badesø på Airbnb og hans Trustpilot-side. Tomme = knapperne vises ikke.
+  airbnb: '',
+  trustpilot: '',
   year: 2026,
   // Valgfrit: en formular-tjeneste (fx https://formspree.io/f/xxxx). Tom = forespørgslen åbner som e-mail.
   formEndpoint: '',
 };
+
+// Prisoverblik (sektionen "Priser"). Tom = "Pris efter aftale". Skriv fx 'Fra 2.500 kr.'
+export const PRICES = {
+  konsulent: '', badesoe: '', genbrugstrae: '', stenportal: '', 'vild-have': '', traeterrasse: '', vaegmalerier: '',
+};
+
+// Udtalelser fra rigtige kunder: ['Citatet', 'Navn, by']. Tom liste = en venlig tom boks.
+export const TESTIMONIALS = [];
 
 // Rækkefølgen her er rækkefølgen idéerne "vokser" ud af hovedet i (og rækkefølgen af de seks små verdener).
 // Kategorierne vises med et emblem (tools/emblems.mjs). photos: Peters egne fotos i assets/vaerker/ (tilføj flere her).
@@ -33,7 +43,7 @@ export const IDEAS = [
       'I er med hele vejen, fra den første udgravning til de sidste planter i kanten. Peter leder arbejdet og viser, hvordan det gøres, så I bagefter ved, hvordan søen lever, og kan passe den selv. Det første dyk smager ekstra godt, når man selv har været med til at bygge søen.',
     ],
     facts: [
-      ['Materialer', 'Ler, sten, sand, træ og vandplanter'],
+      ['Materialer', 'Gummidug, sten, sand, træ og vandplanter, uv-lys og filtrering'],
       ['I er med til', 'Udgravning, kanter, bro og plantning'],
       ['Til', 'Private haver, institutioner og fællesskaber'],
     ],
@@ -44,7 +54,7 @@ export const IDEAS = [
     title: 'Skulpturer af genbrugstræ',
     label: 'Genbrugstræ',
     kicker: 'Nyt liv til gammelt træ',
-    short: 'Skulpturer af planker, bjælker og drivtræ med en historie.',
+    short: 'Skulpturer af planker, bjælker og drivtømmer med en historie. At samle træet, skære til og ramme proportionerne.',
     lead: 'Gamle planker, bjælker fra nedrevne huse og drivtræ fra stranden. Det, andre kasserer, bliver til skulpturer med sjæl, gerne af træ fra jeres eget sted.',
     body: [
       'Hvert stykke genbrugstræ har en historie: maling fra en gammel lade, spor efter søm, slid fra mange års brug. Skulpturen bygges, så historien kan ses, og så materialerne får et nyt og langt liv.',
@@ -62,15 +72,15 @@ export const IDEAS = [
     title: 'Stenportal',
     label: 'Stenportal',
     kicker: 'En port, man går igennem',
-    short: 'Portaler og buer i tørmuret sten, der markerer en overgang.',
-    lead: 'En stenportal markerer en overgang: fra vej til have, fra sti til skov, fra hverdag til noget andet. Den er bygget af sten, der passer sammen uden mørtel, så den står i generationer.',
+    short: 'Portaler og buer i natursten, mursten, klippeblokke der markerer en indgang.',
+    lead: 'En stenportal markerer en overgang: fra vej til have, fra sti til skov, fra hverdag til noget andet. Den er muret af sten, der er valgt, så de passer sammen, og den står i generationer.',
     body: [
-      'Portalen bygges som tørmur: Stenene vælges, vendes og lægges, så de bærer hinanden. Buen slås over en midlertidig form, og når slutstenen sættes i toppen, bærer buen sig selv. Det er gammelt håndværk, og det er en stor oplevelse at være med til.',
+      'Portalen vådmures med mørtel eller cementlim: Stenene vælges, vendes og lægges, så de passer sammen. Buen slås over en midlertidig form, og når slutstenen sættes i toppen, bærer buen sig selv. Det er gammelt håndværk, og det er en stor oplevelse at være med til.',
       'I lærer at læse stenene og bygge med dem. Mange vælger at samle sten fra stedet eller lade hver deltager sætte sin egen sten, så portalen bliver et fælles minde om, hvem der byggede den.',
     ],
     facts: [
       ['Materialer', 'Natursten, kampesten og lokale sten'],
-      ['Teknik', 'Tørmuring uden mørtel'],
+      ['Teknik', 'Vådmuring med mørtel eller cementlim'],
       ['Til', 'Haver, stier, skoler og parker'],
     ],
     photos: [['stenportal-1', 'Stenportal over stien']],   // Peter's own work, assets/vaerker/<navn>.webp
@@ -105,7 +115,7 @@ export const IDEAS = [
       'Byg med. Peter leder arbejdet og lærer fra sig, så I får styr på opmåling, samlinger og konstruktion. Når I står på den færdige terrasse, er det jeres egen, og I ved præcis, hvordan den er bygget.',
     ],
     facts: [
-      ['Materialer', 'Lærk, eg, robinie og genbrugstræ'],
+      ['Materialer', 'Lærk, eg, termofyr og genbrugstræ'],
       ['Format', 'Fra trædæk til platforme i trætoppen'],
       ['I er med til', 'Opmåling, konstruktion og dæk'],
     ],

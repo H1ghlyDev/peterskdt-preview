@@ -1,5 +1,7 @@
 // Shared UI for all pages: smooth scrolling, mobile menu and page transitions.
 import { onFrame } from './ticker.js';
+import { SITE } from './data.js';
+import { initTheme } from './theme.js';
 
 // Smooth, inertial wheel scrolling (Lenis), ticked from the shared frame loop. Touch keeps native scrolling,
 // reduced-motion users get plain scrolling, and a failed load just leaves native scrolling in place.
@@ -25,8 +27,18 @@ export function leaveTo(href) {
   setTimeout(() => { location.href = href; }, 380);
 }
 
+// Airbnb and Trustpilot only appear once their links are filled in (SITE in js/data.js)
+function outboundLinks() {
+  document.querySelectorAll('[data-airbnb-menu]').forEach((a) => { if (SITE.airbnb) { a.href = SITE.airbnb; a.target = '_blank'; a.rel = 'noopener'; } });
+  for (const [sel, url] of [['[data-airbnb]', SITE.airbnb], ['[data-trustpilot]', SITE.trustpilot]]) {
+    document.querySelectorAll(sel).forEach((a) => { if (url) { a.href = url; a.hidden = false; } });
+  }
+}
+
 export function initSite() {
   smoothScroll();
+  outboundLinks();
+  initTheme();
   const body = document.body;
   const loaded = () => body.classList.add('is-loaded');
   requestAnimationFrame(() => requestAnimationFrame(loaded));
