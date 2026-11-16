@@ -40,8 +40,16 @@ const DISSOLVE_MAIN = /* glsl */ `
   gCore = 1.0 - smoothstep(0.0, 0.008, dd);          // thin white-hot line
   gSkin = 0.0; gFur = 0.0;
   // no pedestal: the base of the bust breaks up into the dark, like the ideas leaving it
-  gBase = smoothstep(-1.95, -1.52, vObj.y + 0.05 * snoise(vObj * 3.0));
-  if (gBase < mix(0.04, 0.3, uDay)) discard;        // by day the cut sits where the collar is already haze`;
+  #ifdef FULL_FIGURE
+  gBase = 1.0;                                       // standing on the ground: nothing to hide
+  #else
+  #ifndef BASE_Y0
+  #define BASE_Y0 -1.95
+  #define BASE_Y1 -1.52
+  #endif
+  gBase = smoothstep(BASE_Y0, BASE_Y1, vObj.y + 0.05 * snoise(vObj * 3.0));
+  if (gBase < mix(0.04, 0.3, uDay)) discard;        // by day the cut sits where the collar is already haze
+  #endif`;
 const EMBER = /* glsl */ `#include <emissivemap_fragment>
   totalEmissiveRadiance += vec3(1.5, 0.7, 0.22) * gEdge * gEdge * 1.4 + vec3(2.4, 2.0, 1.4) * gCore * 1.8;`;
 
@@ -232,8 +240,9 @@ export function bustMaterial(src, U, views = null) {
 // technique of his plover "Præstekrave", smiling, made with Tripo from his photos and the plover, then turned, scaled and
 // placed on the fitted head (tools/facefit/sculpt/place_smile.py). Its own PBR textures, matte like oiled wood, with the same
 // dissolve, ember edge and fade into the dark at the base as the photographed bust.
-export function texturedMaterial(src, U, minRough = 0.78) {
+export function texturedMaterial(src, U, minRough = 0.78, defines = null) {
   const m = src.clone();
+  if (defines) m.defines = { ...(m.defines || {}), ...defines };
   m.userData.camObj = { value: new THREE.Vector3(0, 0, 10) };
   m.envMapIntensity = 0.6;
   m.metalness = 0;
@@ -255,7 +264,7 @@ export function texturedMaterial(src, U, minRough = 0.78) {
   #endif
   #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'psk-textured-3-' + minRough.toFixed(2);
+  m.customProgramCacheKey = () => 'psk-textured-3-' + minRough.toFixed(2) + (defines ? JSON.stringify(defines) : '');
   return m;
 }
 
@@ -423,4 +432,32 @@ export function sampleSurface(geometry, count, rand = Math.random) {
     for (let k = 0; k < 2; k++) UV[i * 2 + k] = uv.getComponent(i0, k) * w + uv.getComponent(i1, k) * u + uv.getComponent(i2, k) * v;
   }
   return { P, N, UV };
+}
+
+// Peter as a photo relief (?real): his real photo on a depth-displaced cut-out, shown with its own colours (no CG
+// lighting: untoneH undoes the tone mapping), with the same dissolve, ember edge and waist fade as the 3D figures.
+export function photoMaterial(src, U, defines = null) {
+  // soft cut-out edge (wisps of hair): blended, but still writing depth (one height field facing the camera)
+  const m = new THREE.MeshBasicMaterial({ map: src.map, alphaTest: 0.03, transparent: true, depthWrite: true });
+  m.userData.camObj = { value: new THREE.Vector3(0, 0, 10) };   // scene.js writes the camera here each frame
+  if (defines) m.defines = { ...defines };
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uFlight = U.uFlight; sh.uniforms.uDay = U.uDay; sh.uniforms.uReform = U.uReform;
+    sh.uniforms.uExposure = { value: 1.05 };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vObj;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vObj = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>${DISSOLVE_PARS}${UNTONE_H}`)
+      .replace('void main() {', `void main() {${DISSOLVE_MAIN}`)
+      .replace('#include <opaque_fragment>', `outgoingLight = min(untoneH(diffuseColor.rgb) * 0.97, vec3(mix(0.62, 2.0, uDay)))   // white logo under the bloom threshold at night
+    + vec3(1.5, 0.7, 0.22) * gEdge * gEdge * 1.4 + vec3(2.4, 2.0, 1.4) * gCore * 1.8;
+  outgoingLight *= mix(gBase * gBase, 1.0, uDay);
+  #ifdef USE_FOG
+  outgoingLight = mix(outgoingLight, fogColor * 0.86, uDay * (1.0 - gBase * gBase));
+  #endif
+  #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'psk-photo-relief-' + (defines ? JSON.stringify(defines) : '');
+  return m;
 }

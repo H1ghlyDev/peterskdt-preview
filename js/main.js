@@ -1,4 +1,5 @@
-import { initSite, scrollToTarget } from './site.js';
+import { initSite, scrollToTarget, onLenis, onScrollInput } from './site.js';
+import { onFrame } from './ticker.js';
 import { IDEAS, SITE } from './data.js';
 
 initSite();
@@ -80,12 +81,48 @@ else {
     new Promise((r) => setTimeout(r, 1500)),
   ]);
   Promise.all([import('./scene.js'), fontReady])
-    .then(([{ createScene }]) => createScene({
+    .then(([{ createScene, REST }]) => (rest = REST, createScene({
       canvas: $('#scene'), ideas: IDEAS, cards, lines, getScroll, name: SITE.name, quality: lowEnd ? 0 : 1,
       onReady: () => { document.body.classList.add('is-ready'); measure(); },
-    }))
+    })))
     .catch((err) => { console.error(err); fallback(); });
 }
+
+/* ------------------------------------------------ Igloo-style auto-centre
+   When the reader stops inside the story (or between the hero and it), the scroll glides on into the nearest
+   composed frame: Peter whole, the burst, each world, Peter again. It waits until they have really let go
+   (1.3 s, Igloo uses 1.4), eases in and out, and any new wheel / touch / key takes over at once. */
+let rest = null;
+onLenis((lenis) => {
+  let lastInput = performance.now(), gliding = false, settledAt = -1, dir = 0, prevY = 0;
+  const touch = (d) => { lastInput = performance.now(); if (d?.deltaY) dir = Math.sign(d.deltaY); if (gliding) { gliding = false; lenis.targetScroll = lenis.animatedScroll; } };
+  onScrollInput(touch);
+  for (const ev of ['keydown', 'pointerdown', 'touchstart']) addEventListener(ev, touch, { passive: true });
+  lenis.on('scroll', () => {
+    const y = lenis.animatedScroll;
+    if (!gliding && lenis.isScrolling === 'native') { lastInput = performance.now(); if (y !== prevY) dir = Math.sign(y - prevY); }
+    prevY = y;
+  });
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+  onFrame(() => {
+    if (!rest || gliding || lenis.isScrolling || !document.body.classList.contains('is-ready')) return;
+    if (performance.now() - lastInput < 1300 || document.activeElement?.closest?.('form, dialog')) return;
+    const y = lenis.animatedScroll, span = stageH - vh;
+    if (Math.abs(y - settledAt) < 2 || y > stageTop + span - 2) return;       // after the story: an ordinary page
+    const pts = [0, ...rest.map((p) => stageTop + p * span)];
+    // nearest frame, but a frame ahead in the direction they were going counts as closer: it carries on, never pulls back
+    const cost = (q) => Math.abs(q - y) * (Math.sign(q - y) === dir ? 0.6 : 1);
+    let best = pts[0];
+    for (const q of pts) if (cost(q) < cost(best)) best = q;
+    const dist = Math.abs(best - y);
+    if (dist < 2 || dist > vh * 1.6) { settledAt = y; return; }               // already there, or a long way off: leave it
+    gliding = true;
+    lenis.scrollTo(best, {
+      duration: Math.min(2.2, 1.0 + (dist / vh) * 0.75), easing: ease, force: true,
+      onComplete: () => { gliding = false; settledAt = lenis.animatedScroll; },
+    });
+  });
+});
 
 /* ------------------------------------------------ gallery: filter + lightbox */
 const tiles = $$('.tile');

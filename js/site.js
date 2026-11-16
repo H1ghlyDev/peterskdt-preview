@@ -6,12 +6,27 @@ import { initTheme } from './theme.js';
 // Smooth, inertial wheel scrolling (Lenis), ticked from the shared frame loop. Touch keeps native scrolling,
 // reduced-motion users get plain scrolling, and a failed load just leaves native scrolling in place.
 let lenis = null;
+const inputSubs = [], readySubs = [];
+// main.js: the scroll story's auto-centre needs the smooth scroller and every wheel/touch input
+export function onLenis(fn) { if (lenis) fn(lenis); else readySubs.push(fn); }
+export function onScrollInput(fn) { inputSubs.push(fn); }
 async function smoothScroll() {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   try {
     const { default: Lenis } = await import('https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.mjs');
-    lenis = new Lenis({ autoRaf: false, lerp: 0.11, anchors: { offset: -80 } });
+    lenis = new Lenis({
+      autoRaf: false, lerp: 0.085, anchors: { offset: -80 },
+      // Igloo caps how far the target may run ahead of what you see (a hard flick can't fling the story away)
+      // and lets a new wheel turn take over a glide from where it is, not from where the glide was heading
+      virtualScroll: (d) => {
+        for (const fn of inputSubs) fn(d);
+        const ahead = lenis.targetScroll - lenis.animatedScroll, cap = innerHeight * 0.7;
+        if (Math.sign(d.deltaY) === Math.sign(ahead) && Math.abs(ahead) > cap) d.deltaY *= Math.max(0, 1 - (Math.abs(ahead) - cap) / cap);
+        return true;
+      },
+    });
     onFrame((t) => lenis.raf(t), true);
+    for (const fn of readySubs) fn(lenis);
   } catch { /* native scrolling */ }
 }
 

@@ -46,11 +46,16 @@ float snoise(vec3 v){
 float fbm3(vec3 p){ return 0.5 * snoise(p) + 0.25 * snoise(p * 2.03) + 0.125 * snoise(p * 4.01); }
 `;
 
-// When a point of Peter's bust turns into an idea: 0 = first (top of the cap) .. 1 = last (chest).
-// Used by the bust's dissolve and by the particles, so both agree exactly.
+// When a point of Peter turns into an idea: 0 = first (top of the cap) .. 1 = last (chest, or his feet when he stands).
+// Used by the dissolve and by the particles, so both agree exactly. REL_Y0 / REL_H (the model's height span) come in as
+// material defines; the defaults are the bust's.
 export const RELEASE = /* glsl */ `
+#ifndef REL_Y0
+#define REL_Y0 -1.95
+#define REL_H 3.12
+#endif
 float releaseAt(vec3 p){
-  float h = clamp((p.y + 1.95) / 3.12, 0.0, 1.0);
+  float h = clamp((p.y - (REL_Y0)) / REL_H, 0.0, 1.0);
   return clamp(0.78 * (1.0 - h) + 0.22 * (0.5 + 0.5 * snoise(p * 1.7)), 0.0, 1.0);
 }
 `;

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { SNOISE, RELEASE } from './glsl.js';
 
-export function createIdeaParticles({ samples, count, map, targets, tints, U }) {
+export function createIdeaParticles({ samples, count, map, targets, tints, U, defines = {} }) {
   const g = new THREE.BufferGeometry();
   const rnd = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) {
@@ -18,6 +18,7 @@ export function createIdeaParticles({ samples, count, map, targets, tints, U }) 
   g.setDrawRange(0, count);
 
   const m = new THREE.ShaderMaterial({
+    defines,
     uniforms: {
       uFlight: U.uFlight, uReform: U.uReform, uTime: U.uTime, uPixel: U.uPixel, uDay: U.uDay,
       uMap: { value: map },

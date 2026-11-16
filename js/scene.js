@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { onFrame } from './ticker.js';
 import { getTheme, onTheme } from './theme.js';
-import { loadBust, loadViews, bustMaterial, texturedMaterial, humanMaterial, sampleSurface, furShells } from './world/bust.js';
+import { loadBust, loadViews, bustMaterial, texturedMaterial, humanMaterial, photoMaterial, sampleSurface, furShells } from './world/bust.js';
 import { createIdeaParticles } from './world/particles.js';
 import { createBlocks, BLOCK } from './world/blocks.js';
 import { createAtmosphere, FOG } from './world/atmosphere.js';
@@ -24,10 +24,19 @@ export const T = { flight: [0.07, 0.36], tour: [0.4, 0.78], reform: [0.83, 0.965
 
 // camera journey: [p, position, look-at]
 const at = (az, r, y) => new THREE.Vector3(Math.sin(az * DEG) * r, y, Math.cos(az * DEG) * r);
+// Peter from the waist up (cap at 1.25, waist at -2.5, fading into the dark there) unless a head variant is asked for
+const FIGURE = !/[?&](photo|sculpt|head)/.test(location.search);
+const REAL = FIGURE && !/[?&]styl/.test(location.search);   // default: Peter's real photo as a relief; keep the camera near its front (a relief has depth from one side only)
 const INTRO = [
-  [0.0, at(-8, 9.6, 0.35), new THREE.Vector3(0, -0.25, 0)],
-  [0.08, at(-4, 7.8, 0.5), new THREE.Vector3(0, 0.05, 0)],
-  [0.16, at(10, 7.8, 1.5), new THREE.Vector3(0, 0.45, -1.0)],      // the head comes apart, ideas rise
+  ...(FIGURE ? [
+    [0.0, at(-8, 9.9, 0.85), new THREE.Vector3(0, -0.45, 0)],        // Peter from the waist up, eye level, a few steps away
+    [0.08, at(REAL ? -7 : -4, 8.5, 0.9), new THREE.Vector3(0, -0.1, 0)],
+    [0.16, at(REAL ? -4 : 10, 8.4, 1.4), new THREE.Vector3(0, 0.35, -1.0)],      // his head bursts into ideas first, they rise
+  ] : [
+    [0.0, at(-8, 9.6, 0.35), new THREE.Vector3(0, -0.25, 0)],
+    [0.08, at(-4, 7.8, 0.5), new THREE.Vector3(0, 0.05, 0)],
+    [0.16, at(10, 7.8, 1.5), new THREE.Vector3(0, 0.45, -1.0)],      // the head comes apart, ideas rise
+  ]),
   [0.24, at(24, 9.8, 3.6), new THREE.Vector3(-1.2, 1.2, -4)],     // pull back and up: rivers of light to the blocks
   [0.32, at(60, 5.0, 2.4), at(128, 7.2, 0.25)],                     // round towards the first world, already facing it
 ];
@@ -38,15 +47,25 @@ const KEYS = [
   ...INTRO, ...TOUR,
   [0.835, at(246, 5.2, 2.9), at(222, 7.6, 0.3)],                     // rise away from the last world
   [0.91, at(298, 9.4, 2.0), new THREE.Vector3(-0.6, 0.25, -1.6)],      // swing out and back: the ideas come home
-  [0.965, at(338, 11.2, 1.4), new THREE.Vector3(0, 0.1, -1.6)],
-  [1.0, at(-6, 12, 1.25), new THREE.Vector3(0, 0.0, -2.2)],
+  ...(FIGURE ? [
+    [0.965, at(REAL ? 344 : 338, 11.8, 1.0), new THREE.Vector3(0, -0.3, -1.6)],
+    [1.0, at(-6, 12.8, 0.6), new THREE.Vector3(0, -0.5, -2.2)],    // he is whole again
+  ] : [
+    [0.965, at(338, 11.2, 1.4), new THREE.Vector3(0, 0.1, -1.6)],
+    [1.0, at(-6, 12, 1.25), new THREE.Vector3(0, 0.0, -2.2)],
+  ]),
 ];
 const camPos = new THREE.CatmullRomCurve3(KEYS.map((k) => k[1]), false, 'centripetal');
 const camLook = new THREE.CatmullRomCurve3(KEYS.map((k) => k[2]), false, 'centripetal');
 camPos.arcLengthDivisions = 4000;
 // The camera moves by distance along its path, eased through the keys with a monotone cubic (Fritsch-Carlson):
 // its speed never jumps at a key, and it comes to a gentle stop over each world (and at both ends).
-const STOP = new Set([0, KEYS.length - 1, ...TOUR.map((_, i) => INTRO.length + i)]);
+// the camera only comes to rest at the two ends: through the worlds it keeps moving with the scroll (a stop at every
+// world felt like the page holding and ignoring the wheel); settling on a world is the auto-centre's job (main.js)
+const STOP = new Set([0, KEYS.length - 1]);
+// composed frames the scroll glides into when the reader stops (Igloo-style auto-centre, main.js): Peter whole,
+// his head bursting under the second caption, each world, Peter whole again
+export const REST = [...new Set([0, 0.19, ...TOUR.map((k) => k[0]), 1])].sort((x, y) => x - y);
 const KS = (() => {
   const len = camPos.getLengths(camPos.arcLengthDivisions), total = len[len.length - 1];
   const p = KEYS.map((k) => k[0]);
@@ -99,7 +118,8 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
   const hemi = new THREE.HemisphereLight(0xb9b4aa, 0x0d0c0a, 0.2);
   scene.add(hemi);   // warm-neutral sky: no green cast on skin and hair
   // key: soft daylight from the front-right at ~25 degrees, low enough to reach under the cap's brim (as in his photos)
-  const key = new THREE.SpotLight(0xfff3e8, 62, 24, 0.45, 0.9, 1.6);
+  // the waist-up Peter is mostly a light sage shirt: a softer key and back light keep its colour (no white blow-out)
+  const key = new THREE.SpotLight(0xfff3e8, FIGURE ? 44 : 62, 24, 0.45, 0.9, 1.6);
   key.position.set(4.2, 3.4, 7.2);
   key.target.position.set(0, -0.2, 0);
   key.castShadow = tier === 2;
@@ -116,7 +136,7 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
   // rims as narrow spots on the bust only; they cast shadows so they can't shine through the head onto the face
   const rim = new THREE.SpotLight(0xa9e2cc, tier === 2 ? 1.5 : 0.6, 0, 0.36, 0.6, 0);   // softer: it turned his dark hair green
   rim.position.set(-5, 3, -6);
-  const rim2 = new THREE.SpotLight(0xffc89a, tier === 2 ? 0.7 : 0.3, 0, 0.42, 0.6, 0);
+  const rim2 = new THREE.SpotLight(0xffc89a, (tier === 2 ? 0.7 : 0.3) * (FIGURE ? 0.45 : 1), 0, 0.42, 0.6, 0);
   rim2.position.set(5, 1, -4);
   rim.target.position.set(0, -0.2, 0); rim2.target.position.set(0, -0.2, 0);
   for (const r of [rim, rim2]) { r.castShadow = tier === 2; r.shadow.mapSize.set(512, 512); r.shadow.bias = -0.0005; r.shadow.normalBias = 0.02; }
@@ -128,7 +148,7 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
   /* no pedestal: the bust fades into the dark at its base (see bust.js) */
   const root = new THREE.Group();
   scene.add(root);
-  const bustRig = new THREE.Group();
+  const bustRig = new THREE.Group(), _rigP = new THREE.Vector3();
   root.add(bustRig);
 
   /* the six blocks */
@@ -169,28 +189,58 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
   // Peter, a photoreal 3D model built from his own photos (front and both sides); ?sculpt shows him as one of his
   // reclaimed-wood slat sculptures, ?photo the older fitted head with his photos projected onto it.
   // 4K textures on capable desktops, 2K on phones and weaker machines
-  const photo = /[?&]photo/.test(location.search), sculpt = /[?&]sculpt/.test(location.search);
+  // Default: Peter from the waist up as a relief of his REAL photo (his own face; depth from a 3D model); ?styl = the
+  // stylised 3D figure, ?head = the close photoreal head, ?sculpt = the wooden bust, ?photo = the projected head.
+  const photo = /[?&]photo/.test(location.search), sculpt = /[?&]sculpt/.test(location.search), head = /[?&]head/.test(location.search), real = !/[?&](styl|photo|sculpt|head)/.test(location.search);
+  const figure = !photo && !sculpt && !head;
   const big = tier >= 1 && !isSmall;
   const pick = (name) => `../assets/${name}${big ? '' : '-m'}.glb`;
-  const bustUrl = pick(photo ? 'peter' : sculpt ? 'peter-sculpt' : 'peter-human');
+  const bustUrl = pick(photo ? 'peter' : sculpt ? 'peter-sculpt' : head ? 'peter-human' : real ? 'peter-real' : 'peter-waist');
   const viewsUrl = (f) => new URL(`../assets/peter-views/${f}`, import.meta.url).href;
   Promise.all([loadBust(new URL(bustUrl, import.meta.url).href),
     // phones too: the face needs the full photo
     !photo ? null : loadViews(viewsUrl('views.json'), viewsUrl('views.webp')).catch((e) => { console.warn('[PSK] photo views unavailable', e); return null; }),
   ]).then(([b, views]) => {
-    bust = new THREE.Mesh(b.geometry, photo ? bustMaterial(b.material, U, views) : sculpt ? texturedMaterial(b.material, U, 0.78) : humanMaterial(b.material, U));
+    // a standing figure dissolves over its whole height and keeps its feet (no faded base)
+    let figDefs = null;
+    if (figure) {
+      b.geometry.computeBoundingBox(); const bb = b.geometry.boundingBox;
+      // fades out over the belt (no pedestal), dissolves from the cap down over what is visible
+      figDefs = { BASE_Y0: (bb.min.y + 0.3).toFixed(3), BASE_Y1: (bb.min.y + 1.15).toFixed(3),   // a long soft fade over the belt
+        REL_Y0: (bb.min.y + 0.35).toFixed(3), REL_H: (bb.max.y - bb.min.y - 0.35).toFixed(3) };
+    }
+    bust = new THREE.Mesh(b.geometry, photo ? bustMaterial(b.material, U, views) : sculpt ? texturedMaterial(b.material, U, 0.78) : figure ? (real ? photoMaterial(b.material, U, figDefs) : texturedMaterial(b.material, U, 0.65, figDefs)) : humanMaterial(b.material, U));
     bust.castShadow = bust.receiveShadow = tier === 2;
+    if (figure && !real) bust.material.color.setRGB(0.86, 0.88, 0.85);   // the light sage shirt keeps its colour under the key light (no white blow-out)
     bustRig.add(bust);
+    // (full standing figure only: a soft contact shadow under his boots; the waist-up Peter fades out instead)
+    if (figure && /[?&]feet/.test(location.search)) {
+      const bb = b.geometry.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
+      const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.7).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+        uniforms: { uFlight: U.uFlight, uReform: U.uReform, uDay: U.uDay },
+        transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+        vertexShader: 'varying vec2 vQ; void main(){ vQ = position.xz / vec2(1.3, 0.85); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: `uniform float uFlight, uReform, uDay; varying vec2 vQ;
+          void main(){
+            vec2 q = vQ;
+            float r = length(q), core = exp(-r * r * 3.2), soft = exp(-r * r * 1.1) * (1.0 - smoothstep(0.85, 1.0, r));
+            float here = max(1.0 - smoothstep(0.35, 0.6, uFlight), smoothstep(0.4, 0.62, uReform));
+            gl_FragColor = vec4(vec3(0.0), clamp(core * 0.45 + soft * 0.3, 0.0, 0.85) * here * mix(0.9, 0.75, uDay));
+          }`,
+      }));
+      sh.position.set(cx, bb.min.y + 0.012, cz); sh.renderOrder = 5;   // after the floor
+      bustRig.add(sh);
+    }
     // sharp photo textures at grazing angles
     const maxA = renderer.capabilities.getMaxAnisotropy();
     for (const t of [b.material.map, b.material.normalMap, b.material.metalnessMap]) if (t) { t.anisotropy = maxA; t.needsUpdate = true; }
     // a soft beard/hair fringe where MSAA can resolve it (?nofur to compare)
     // with his photos projected the real beard edges show, and lit CG strands only add dashes along grazing folds
-    const fur = tier > 0 && !views && !/[?&]nofur/.test(location.search) ? furShells(b.geometry, b.material, U, tier === 2 ? 6 : 4) : null;
+    const fur = tier > 0 && !views && !figure && !/[?&]nofur/.test(location.search) ? furShells(b.geometry, b.material, U, tier === 2 ? 6 : 4) : null;
     if (fur) bustRig.add(fur);
     const count = tier === 2 ? 60000 : tier === 1 ? 34000 : 15000;
     particles = createIdeaParticles({
-      samples: sampleSurface(b.geometry, count), count, map: b.material.map, U,
+      samples: sampleSurface(b.geometry, count), count, map: b.material.map, U, defines: figDefs || {},
       targets: world.blocks.map((w) => w.pos), tints: world.blocks.map((w) => w.tint.clone().convertSRGBToLinear()),
     });
     scene.add(particles);
@@ -239,7 +289,7 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
   /* ------------------------------------------------------------ loop */
   const clock = new THREE.Clock();
   let ps = 0, hs = 0, pv = 0, hv = 0, first = true, speed = 0;
-  const pos = new THREE.Vector3(), look = new THREE.Vector3(), v3 = new THREE.Vector3(), heroPos = at(-24, 10.6, 0.25), heroLook = new THREE.Vector3(0, -0.5, 0);
+  const pos = new THREE.Vector3(), look = new THREE.Vector3(), v3 = new THREE.Vector3(), heroPos = FIGURE ? at(REAL ? -10 : -24, 10.4, 0.85) : at(-24, 10.6, 0.25), heroLook = new THREE.Vector3(0, FIGURE ? -0.45 : -0.5, 0);
 
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.05);
@@ -255,10 +305,10 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
     const prevPs = ps;
     if (first || still) { ps = s.p; hs = s.hp; pv = hv = 0; }
     else {
-      const w = reduce ? 14 : 3.4, n = Math.ceil(dt / 0.008), h = dt / n;
+      const w = reduce ? 14 : 5.2, n = Math.ceil(dt / 0.008), h = dt / n;   // quick to answer the wheel, still no jolt
       for (let j = 0; j < n; j++) {
         pv += (w * w * (s.p - ps) - 2 * w * pv) * h;
-        pv = Math.max(-0.3, Math.min(0.3, pv));   // at most ~3 screens of story a second, however hard the flick
+        pv = Math.max(-0.5, Math.min(0.5, pv));   // at most ~5 screens of story a second, however hard the flick
         ps += pv * h;
         hv += (w * w * (s.hp - hs) - 2 * w * hv) * h; hs += hv * h;
       }
@@ -286,7 +336,7 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
     const fb = world.blocks[fi];
     atmo.shaft.position.set(fb.pos.x, fb.pos.y + 2.1, fb.pos.z);
     atmo.shaft.material.uniforms.uI.value = reduce ? 0 : smooth(fv) * arrived * (1 - U.uReform.value) * 1.6;
-    bustRig.rotation.y = (reduce ? 0 : Math.sin(time * 0.22) * 0.07) + ptr.x * 0.12;
+    bustRig.rotation.y = ((reduce ? 0 : Math.sin(time * 0.22) * 0.07) + ptr.x * 0.12) * (FIGURE ? 0.35 : 1);   // a standing man barely turns (no turntable)
 
     /* camera */
     const heroE = easeInOut(hs);
@@ -309,6 +359,13 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
     }
     camera.position.copy(pos);
     camera.lookAt(look);
+    // the photo relief always faces the camera (within a few degrees): turning it would show its depth from the side
+    // and the photo would visibly warp as the camera moves; its front looks along -8 deg (place_figure)
+    if (REAL && bust) {
+      bustRig.getWorldPosition(_rigP);
+      const yaw = Math.atan2(pos.x - _rigP.x, pos.z - _rigP.z) + 8 * DEG;
+      bustRig.rotation.y = Math.max(-12 * DEG, Math.min(12 * DEG, Math.atan2(Math.sin(yaw), Math.cos(yaw))));
+    }
     camera.fov = aspect < 1 ? 30 + (1 - aspect) * 22 : 30;
     camera.updateProjectionMatrix();
     // on wide screens the hero sits the bust to the right of the headline
