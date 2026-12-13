@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { onFrame } from './ticker.js';
 import { getTheme, onTheme } from './theme.js';
-import { loadBust, loadViews, bustMaterial, texturedMaterial, humanMaterial, photoMaterial, sampleSurface, furShells } from './world/bust.js';
+import { loadBust, loadViews, bustMaterial, texturedMaterial, humanMaterial, photoMaterial, sampleSurface, furShells, UNTONE_H } from './world/bust.js';
 import { createIdeaParticles } from './world/particles.js';
 import { createBlocks, BLOCK } from './world/blocks.js';
 import { createAtmosphere, FOG } from './world/atmosphere.js';
@@ -90,15 +90,18 @@ export function sampleRig(p, pos, look) {   // exported for the motion check (to
 }
 
 
-export function createScene({ canvas, ideas, cards, lines, getScroll, name, quality = 1, onReady, onHover }) {
+const PORTRAIT_BACK = 0.32, PORTRAIT_LIFT = 0.2;   // phone opening: step back a little, and frame Peter high
+
+export function createScene({ canvas, ideas, cards, lines, getScroll, name, quality = 1, onReady, onHover, onTooSlow }) {
   const isSmall = window.matchMedia('(max-width: 760px)').matches;
-  const tier = quality < 1 ? 0 : (navigator.hardwareConcurrency || 8) >= 8 ? 2 : 1;
+  // 0 = light (weak / integrated GPUs, phones), 1 = standard, 2 = everything (strong GPUs); main.js decides
+  const tier = Math.max(0, Math.min(2, quality | 0));
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const still = /[?&]still/.test(location.search); // debug: no easing lag
   const camPin = (location.search.match(/[?&]cam=([-\d.,]+)/) || [])[1]?.split(',').map(Number); // debug: ?cam=az,el,radius,y
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier === 2 ? 2 : 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier === 2 ? 2 : tier === 1 ? 1.5 : 1));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -112,7 +115,7 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
   scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 120);
 
-  const U = { uTime: { value: 0 }, uFlight: { value: 0 }, uReform: { value: 0 }, uPixel: { value: 300 }, uDay: { value: getTheme() === 'light' ? 1 : 0 } };
+  const U = { uTime: { value: 0 }, uFlight: { value: 0 }, uReform: { value: 0 }, uBackdrop: { value: 0 }, uPixel: { value: 300 }, uDay: { value: getTheme() === 'light' ? 1 : 0 } };
 
   /* light: warm key on the bust, a cool mint rim behind, a whisper of fill */
   const hemi = new THREE.HemisphereLight(0xb9b4aa, 0x0d0c0a, 0.2);
@@ -142,8 +145,43 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
   for (const r of [rim, rim2]) { r.castShadow = tier === 2; r.shadow.mapSize.set(512, 512); r.shadow.bias = -0.0005; r.shadow.normalBias = 0.02; }
   scene.add(rim, rim2, rim.target, rim2.target);
 
-  const atmo = createAtmosphere({ U, dust: tier === 0 ? 900 : 2200 });
+  const atmo = createAtmosphere({ U, dust: tier === 0 ? 500 : 2200 });
   scene.add(atmo.group);
+
+  /* TEST (?hero=photo): a nature photo behind Peter in the opening. A screen-filling backdrop drawn before Peter (so he
+     stands in front of it) with its true colours (untoneH undoes the tone mapping), a scrim on the headline's side,
+     dusk-graded at night; it melts into the story's night as the reader scrolls from the hero into the stage. */
+  let backdrop = null;
+  if (document.documentElement.classList.contains('hero-photo')) {
+    const bu = { tMap: { value: null }, uAspect: { value: 1 }, uImg: { value: 1.5 }, uOpacity: { value: 1 }, uDay: U.uDay, uLift: { value: 0 }, uWide: { value: 1 }, uExposure: { value: 1.05 } };
+    backdrop = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      uniforms: bu, transparent: true, depthTest: false, depthWrite: false,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tMap; uniform float uAspect, uImg, uOpacity, uDay, uLift, uWide; varying vec2 vUv;
+        ${UNTONE_H}
+        void main() {
+          // "cover" fit, kept on the oak and the lake (right of centre), drifting up a touch as the page scrolls
+          vec2 uv = vUv; float r = uAspect / uImg;
+          if (r > 1.0) uv.y = (vUv.y - 0.5) / r + 0.47 + uLift;
+          else uv.x = clamp((vUv.x - 0.5) * r + 0.64, 0.5 * r, 1.0 - 0.5 * r), uv.y += uLift;
+          vec3 c = texture2D(tMap, clamp(uv, 0.001, 0.999)).rgb;
+          c *= mix(0.42, 1.0, uDay);                                         // dawn by day, dusk by night
+          // a scrim on the headline's side (wide screens) and under the menu
+          vec3 veil = mix(vec3(0.0035, 0.004, 0.0035), vec3(0.87, 0.91, 0.855), uDay);
+          float side = (1.0 - smoothstep(0.08, 0.62, vUv.x)) * uWide * mix(0.82, 0.78, uDay);
+          float top = smoothstep(0.80, 1.0, vUv.y) * mix(0.55, 0.85, uDay);
+          c = mix(c, veil, max(side, top));
+          vec3 o = min(untoneH(c) * 0.97, vec3(mix(0.62, 2.0, uDay)));   // under the bloom threshold at night
+          gl_FragColor = vec4(o, uOpacity);
+        }`,
+    }));
+    backdrop.frustumCulled = false; backdrop.renderOrder = -10; backdrop.visible = false;   // first of the see-through pass: Peter, dust and ideas draw over it
+    scene.add(backdrop);
+    new THREE.TextureLoader().load(new URL(`../assets/hero-lake-${isSmall ? 1280 : 1920}.webp`, import.meta.url).href, (t) => {
+      t.colorSpace = THREE.SRGBColorSpace; bu.tMap.value = t; bu.uImg.value = t.image.width / t.image.height;
+    });
+  }
 
   /* no pedestal: the bust fades into the dark at its base (see bust.js) */
   const root = new THREE.Group();
@@ -166,7 +204,9 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
   });
 
   /* post */
-  const post = createPost(renderer, scene, camera, { msaa: tier === 0 ? 0 : 4, bloom: true });
+  // the light scene skips bloom and film grain: two of the costliest full-screen passes
+  const post = createPost(renderer, scene, camera, { msaa: tier === 0 ? 0 : 4, bloom: tier > 0 });
+  post.grain.enabled = tier > 0;
   let W = 0, H = 0;
   function resize() {
     W = window.innerWidth; H = window.innerHeight;
@@ -238,14 +278,17 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
     // with his photos projected the real beard edges show, and lit CG strands only add dashes along grazing folds
     const fur = tier > 0 && !views && !figure && !/[?&]nofur/.test(location.search) ? furShells(b.geometry, b.material, U, tier === 2 ? 6 : 4) : null;
     if (fur) bustRig.add(fur);
-    const count = tier === 2 ? 60000 : tier === 1 ? 34000 : 15000;
+    const count = tier === 2 ? 60000 : tier === 1 ? 34000 : 9000;
     particles = createIdeaParticles({
       samples: sampleSurface(b.geometry, count), count, map: b.material.map, U, defines: figDefs || {},
       targets: world.blocks.map((w) => w.pos), tints: world.blocks.map((w) => w.tint.clone().convertSRGBToLinear()),
     });
     scene.add(particles);
-  }).catch((err) => console.warn('[PSK] bust unavailable', err)).then(() => world.modelsReady).finally(() => {
-    ready = true;
+  }).catch((err) => console.warn('[PSK] bust unavailable', err))
+    // the worlds' photo-real models are a bonus: a slow or stalled download never holds the story back for more than
+    // 8 s (each world has its own built stand-in; a model that arrives later simply takes its place)
+    .then(() => Promise.race([world.modelsReady, new Promise((res) => setTimeout(res, 8000))])).finally(() => {
+    ready = true; readyAt = performance.now();
     applyDay();
     // one hidden frame of everything from high above uploads all geometry and the shadow programs too
     const warm = () => {
@@ -340,6 +383,15 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
 
     /* camera */
     const heroE = easeInOut(hs);
+    if (backdrop) {
+      const o = (1 - smooth(clamp01((hs - 0.4) / 0.6))) * (ps > 0.002 ? 0 : 1);
+      backdrop.material.uniforms.uOpacity.value = o;
+      U.uBackdrop.value = o;
+      backdrop.material.uniforms.uLift.value = hs * 0.04;
+      backdrop.material.uniforms.uAspect.value = W / H;
+      backdrop.material.uniforms.uWide.value = W / H > 1.15 ? 1 : 0;
+      backdrop.visible = o > 0.001 && !!backdrop.material.uniforms.tMap.value;
+    }
     const aspect = W / H;
     const inTour = reduce ? 0 : smooth(range(ps, T.tour[0] - 0.07, T.tour[0])) * (1 - smooth(range(ps, T.tour[1] + 0.02, T.tour[1] + 0.08)));
     sampleRig(pp, pos, look);
@@ -347,6 +399,9 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
     look.lerpVectors(heroLook, look, heroE);
     // portrait screens: back away from the blocks so a whole block fits the narrow frame
     if (aspect < 1) pos.sub(look).multiplyScalar(1 + (1 - aspect) * 0.95 * inTour).add(look);
+    // phones (portrait): in the opening Peter stands whole in the top half, above the headline, not behind it
+    const heroPortrait = aspect < 1 && !camPin && !camOverride ? 1 - heroE : 0;
+    if (heroPortrait > 0) pos.sub(look).multiplyScalar(1 + PORTRAIT_BACK * heroPortrait).add(look);
     if (camPin) {
       const [az, el, R, ty] = camPin;
       look.set(0, ty, 0);
@@ -373,7 +428,7 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
     // and while the head comes apart it stays right of the captions
     const intro = 1 - smooth(range(ps, 0.13, 0.23));
     const shift = camPin || camOverride ? 0 : aspect > 1.15 ? W * 0.19 * (1 - heroE) + W * 0.12 * intro * heroE - W * 0.1 * inTour : 0;
-    const lift = camPin || camOverride || aspect > 1.15 ? 0 : H * 0.11 * inTour;
+    const lift = camPin || camOverride || aspect > 1.15 ? 0 : H * 0.11 * inTour + H * PORTRAIT_LIFT * heroPortrait;
     if (Math.abs(shift) > 0.5 || lift > 0.5) camera.setViewOffset(W, H, -shift, lift, W, H); else camera.clearViewOffset();
     camera.updateMatrixWorld();
     if (bust) { bust.updateWorldMatrix(true, false); bust.worldToLocal(bust.material.userData.camObj.value.copy(camera.position)); }
@@ -412,21 +467,40 @@ export function createScene({ canvas, ideas, cards, lines, getScroll, name, qual
 
     post.render(time);
 
-    // adaptive resolution: step the pixel ratio down while frames are slow
-    if (document.visibilityState === 'visible') {
-      perfT += dt; perfN++;
-      if (perfN >= 90) {
-        if (perfT / perfN > 1 / 40 && renderer.getPixelRatio() > 1) { renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() - 0.25)); resize(); }
+    // adaptive quality: while frames are slow, step down (resolution, bloom, grain, half the particles, below-native
+    // resolution); if even that can't hold ~14 fps for a few seconds, hand over to the static page (main.js)
+    const now = performance.now(), raw = Math.min((now - perfLast) / 1000, 0.5); perfLast = now;
+    if (ready && document.visibilityState === 'visible' && now - readyAt > 1500 && raw < 0.5) {
+      perfT += raw; perfN++;
+      if (perfN >= 40) {
+        const avg = perfT / perfN;
+        if (avg > 1 / 40 && !degrade() && avg > 1 / 14) { if (++slowRuns >= 3) onTooSlow?.(); }
+        else if (avg <= 1 / 40) slowRuns = 0;
         perfT = 0; perfN = 0;
       }
     }
   }
-  let perfT = 0, perfN = 0, camOverride = null;
+  let perfT = 0, perfN = 0, perfLast = performance.now(), readyAt = Infinity, slowRuns = 0, camOverride = null;
+  function degrade() {
+    const pr = renderer.getPixelRatio();
+    const setPR = (v) => { renderer.setPixelRatio(v); resize(); return true; };
+    if (pr > 1) return setPR(Math.max(1, pr - 0.25));
+    if (post.bloomPass.enabled) { post.bloomPass.enabled = false; return true; }
+    if (post.grain.enabled) { post.grain.enabled = false; return true; }
+    if (particles && !particles.userData.halved) {
+      particles.userData.halved = true;
+      const g = particles.geometry; g.setDrawRange(0, Math.floor((g.index ? g.index.count : g.attributes.position.count) / 2));
+      return true;
+    }
+    if (pr > 0.6) return setPR(Math.max(0.6, pr - 0.15));
+    return false;
+  }
   onFrame(frame);
   // debug: ?debug exposes renderer stats as window.__APP__.diagnostics()
   if (/[?&]debug/.test(location.search)) {
     renderer.info.autoReset = false;
     window.__APP__ = {
+      quality: () => ({ tier, pr: renderer.getPixelRatio(), bloom: post.bloomPass.enabled, grain: post.grain.enabled, halved: !!particles?.userData.halved, slowRuns }),
       diagnostics: () => {
         const d = { ready, tier, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ...renderer.info.memory, programs: renderer.info.programs?.length };
         renderer.info.reset();

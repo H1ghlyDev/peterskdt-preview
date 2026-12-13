@@ -6,14 +6,17 @@ import { initTheme } from './theme.js';
 // Smooth, inertial wheel scrolling (Lenis), ticked from the shared frame loop. Touch keeps native scrolling,
 // reduced-motion users get plain scrolling, and a failed load just leaves native scrolling in place.
 let lenis = null;
+// inside the admin panel's editor frame (or with ?edit): every page loads the in-page editor; no smooth scrolling or
+// page fades there, so typing, the caret and page-to-page navigation behave plainly
+export const EDITING = window.name === 'psk-edit' || /[?&]edit(&|=|$)/.test(location.search);
 const inputSubs = [], readySubs = [];
 // main.js: the scroll story's auto-centre needs the smooth scroller and every wheel/touch input
 export function onLenis(fn) { if (lenis) fn(lenis); else readySubs.push(fn); }
 export function onScrollInput(fn) { inputSubs.push(fn); }
 async function smoothScroll() {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (EDITING || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   try {
-    const { default: Lenis } = await import('https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.mjs');
+    const { default: Lenis } = await import('../vendor/lenis/lenis.mjs')   // Lenis 1.3.26 (MIT), served from this site;
     lenis = new Lenis({
       autoRaf: false, lerp: 0.085, anchors: { offset: -80 },
       // Igloo caps how far the target may run ahead of what you see (a hard flick can't fling the story away)
@@ -37,7 +40,7 @@ export function scrollToTarget(selector) {
 
 export function leaveTo(href) {
   const t = document.getElementById('transition');
-  if (!t || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { location.href = href; return; }
+  if (!t || EDITING || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { location.href = href; return; }
   t.classList.add('is-leaving');
   setTimeout(() => { location.href = href; }, 380);
 }
@@ -51,6 +54,7 @@ function outboundLinks() {
 }
 
 export function initSite() {
+  if (EDITING) import('./edit.js').then((m) => m.startEditing());
   smoothScroll();
   outboundLinks();
   initTheme();

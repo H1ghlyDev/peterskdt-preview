@@ -1,8 +1,9 @@
-import { initSite, scrollToTarget, onLenis, onScrollInput } from './site.js';
+import { initSite, scrollToTarget, onLenis, onScrollInput, EDITING } from './site.js';
 import { onFrame } from './ticker.js';
 import { IDEAS, SITE } from './data.js';
 
-initSite();
+window.__pskBoot = true;   // the safety net in index.html stands down
+initSite();   // also starts the in-page editor inside the admin panel (js/site.js)
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -69,22 +70,76 @@ function onScroll() {
 addEventListener('scroll', onScroll, { passive: true });
 onScroll();
 
-/* ------------------------------------------------ 3D scene (static fallback without WebGL) */
-const fallback = () => { document.documentElement.classList.add('no-webgl'); measure(); onScroll(); };
-let webgl = false;
-try { webgl = !!document.createElement('canvas').getContext('webgl2'); } catch { webgl = false; }
-if (!webgl) fallback();
+/* ------------------------------------------------ 3D scene, sized to the machine
+   Peter's clients open this on anything. The graphics chip decides the quality before anything loads:
+   no WebGL 2 or software rendering -> the static page (with Peter's photo), weak/integrated chips, small
+   screens, little memory or few cores -> the light scene, strong GPUs -> everything. While it runs, the scene
+   lowers its own quality if frames are slow, and gives up for the static page if even the lightest version
+   can't keep up, if it hasn't loaded within 25 s, or if the GPU drops the context. ?lite / ?full / ?static force a level. */
+let scene3d = null;
+const fallback = () => {
+  if (document.documentElement.classList.contains('no-webgl')) return;
+  document.documentElement.classList.add('no-webgl');
+  try { scene3d?.renderer.dispose(); scene3d?.renderer.forceContextLoss(); } catch { /* already gone */ }
+  measure(); onScroll();
+};
+function probeGPU() {
+  try {
+    const c = document.createElement('canvas');
+    // a "major performance caveat" is software rendering: such machines get the static page
+    const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+    if (!gl) return { ok: false, r: '' };
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const r = String((ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '');
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return { ok: true, r };
+  } catch { return { ok: false, r: '' }; }
+}
+// in the editor the front page is shown without the 3D story (lighter, and nothing moves under the cursor)
+const forced = EDITING ? 'static' : (location.search.match(/[?&](lite|full|static)\b/) || [])[1];
+const gpu = forced === 'static' ? { ok: false, r: '' } : probeGPU();
+if (!gpu.ok || (!forced && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu.r))) fallback();
 else {
-  const lowEnd = matchMedia('(max-width: 760px)').matches || (navigator.hardwareConcurrency || 8) <= 4;
+  const r = gpu.r, cores = navigator.hardwareConcurrency || 8, mem = navigator.deviceMemory || 8;
+  const weakGPU = /intel/i.test(r) && !/iris|arc/i.test(r) || /mali|adreno|powervr|videocore|vivante|tegra/i.test(r);
+  const strongGPU = /nvidia|geforce|quadro|rtx|gtx|radeon.*(rx|pro)|apple (m\d|gpu)|intel.*arc/i.test(r);
+  const small = matchMedia('(max-width: 760px)').matches;
+  const quality = forced === 'lite' ? 0 : forced === 'full' ? 2
+    : small || weakGPU || mem < 4 || cores <= 4 ? 0 : strongGPU && cores >= 8 ? 2 : 1;
+  document.documentElement.dataset.quality = String(quality);
+  // phones: the opening shows Peter's photo at once and the 3D (several MB) loads only when the visitor scrolls,
+  // touches the page, or after a few idle seconds, so the first screen is quick and cheap on mobile data
+  const defer = small && !forced;
+  if (defer) document.documentElement.classList.add('defer-3d');
+  let started = false;
+  const start3d = () => {
+    if (started) return; started = true;
+    for (const ev of ['scroll', 'touchstart', 'pointerdown', 'keydown']) removeEventListener(ev, start3d);
+    load3d();
+  };
+  if (defer) {
+    for (const ev of ['scroll', 'touchstart', 'pointerdown', 'keydown']) addEventListener(ev, start3d, { passive: true });
+    addEventListener('load', () => setTimeout(start3d, 4000));
+  } else start3d();
+}
+function load3d() {
+  const quality = +document.documentElement.dataset.quality;
   const fontReady = Promise.race([
     document.fonts?.load("500 54px 'Source Serif 4'") ?? Promise.resolve(),
-    new Promise((r) => setTimeout(r, 1500)),
+    new Promise((res) => setTimeout(res, 1500)),
   ]);
+  const giveUp = setTimeout(() => { if (!document.body.classList.contains('is-ready')) fallback(); }, 25000);
   Promise.all([import('./scene.js'), fontReady])
-    .then(([{ createScene, REST }]) => (rest = REST, createScene({
-      canvas: $('#scene'), ideas: IDEAS, cards, lines, getScroll, name: SITE.name, quality: lowEnd ? 0 : 1,
-      onReady: () => { document.body.classList.add('is-ready'); measure(); },
-    })))
+    .then(([{ createScene, REST }]) => {
+      if (document.documentElement.classList.contains('no-webgl')) return;
+      rest = REST;
+      $('#scene').addEventListener('webglcontextlost', (e) => { e.preventDefault(); fallback(); });
+      scene3d = createScene({
+        canvas: $('#scene'), ideas: IDEAS, cards, lines, getScroll, name: SITE.name, quality,
+        onReady: () => { clearTimeout(giveUp); document.body.classList.add('is-ready'); measure(); },
+        onTooSlow: fallback,
+      });
+    })
     .catch((err) => { console.error(err); fallback(); });
 }
 
@@ -105,7 +160,7 @@ onLenis((lenis) => {
   });
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
   onFrame(() => {
-    if (!rest || gliding || lenis.isScrolling || !document.body.classList.contains('is-ready')) return;
+    if (!rest || gliding || lenis.isScrolling || !document.body.classList.contains('is-ready') || document.documentElement.classList.contains('no-webgl')) return;
     if (performance.now() - lastInput < 1300 || document.activeElement?.closest?.('form, dialog')) return;
     const y = lenis.animatedScroll, span = stageH - vh;
     if (Math.abs(y - settledAt) < 2 || y > stageTop + span - 2) return;       // after the story: an ordinary page
@@ -123,6 +178,19 @@ onLenis((lenis) => {
     });
   });
 });
+
+/* ------------------------------------------------ scroll reveal (below the story) */
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.documentElement.classList.add('js-reveal');
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+  const mark = (sel, cls, step = 0) => $$(sel).forEach((el, i) => { el.classList.add(cls); if (step) el.style.setProperty('--rd', `${(i % 3) * step}s`); io.observe(el); });
+  mark('.after-stage .sec-head, .svc-cta, .about__text, .price-factors, .visit, .planner__intro, .stay__text, .faq__list, .footer__top', 'reveal');
+  mark('.svc-card', 'reveal', 0.09);
+  mark('.steps li', 'reveal', 0.08);
+  mark('.tile', 'reveal', 0.07);
+  mark('.news-card', 'reveal', 0.09);
+  mark('.about__media, .stay__photo', 'reveal-img');
+}
 
 /* ------------------------------------------------ gallery: filter + lightbox */
 const tiles = $$('.tile');

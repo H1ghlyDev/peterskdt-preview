@@ -853,13 +853,53 @@ function swayModel(m, amp, U) {
   });
 }
 
-async function loadModels(blocks, U) {
+// Peter's præstekrave (plover) sculpture lost its beak in the 3D scan: find the head from the model's own shape (the
+// top of the body, on the side it leans towards) and give it the real bird's beak, orange with a black tip.
+function addBeak(piv) {
+  piv.updateMatrixWorld(true);
+  const pts = [], v = new THREE.Vector3();
+  piv.traverse((o) => {
+    if (!o.isMesh) return;
+    const pos = o.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 4000));
+    for (let i = 0; i < pos.count; i += step) pts.push(piv.worldToLocal(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld)).clone());
+  });
+  if (pts.length < 50) return;
+  let minY = Infinity, maxY = -Infinity;
+  for (const p of pts) { minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); }
+  const H = maxY - minY, body = new THREE.Vector3(), head = new THREE.Vector3();
+  const top = pts.filter((p) => p.y > maxY - 0.24 * H);
+  pts.forEach((p) => body.add(p)); body.divideScalar(pts.length);
+  top.forEach((p) => head.add(p)); head.divideScalar(top.length);
+  const dir = new THREE.Vector3(head.x - body.x, 0, head.z - body.z);
+  if (dir.lengthSq() < 1e-8) return;
+  dir.normalize();
+  // the front of the head at eye/beak height, and how wide the head is
+  const face = pts.filter((p) => p.y > maxY - 0.27 * H && p.y < maxY - 0.15 * H);
+  let front = -Infinity, frontP = null;
+  for (const p of face) { const d = p.dot(dir); if (d > front) { front = d; frontP = p; } }
+  const side = new THREE.Vector3(-dir.z, 0, dir.x);
+  let wMin = Infinity, wMax = -Infinity;
+  for (const p of top) { const d = p.dot(side); wMin = Math.min(wMin, d); wMax = Math.max(wMax, d); }
+  const L = (wMax - wMin) * 0.66, R = L * 0.3;   // big enough to read from the normal viewing distance, not only up close
+  const beak = new THREE.Group();
+  const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, envMapIntensity: ENV });
+  const base = new THREE.Mesh(new THREE.ConeGeometry(R, L * 0.62, 18, 1, true).translate(0, L * 0.31, 0), mat(0xe58a2e));
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(R * 0.4, L * 0.4, 18).translate(0, L * 0.62 + L * 0.2 - 0.002, 0), mat(0x17120e));
+  base.castShadow = tip.castShadow = true;
+  beak.add(base, tip);
+  beak.position.set(frontP.x, frontP.y, frontP.z).addScaledVector(dir, -L * 0.22);   // rooted a little inside the head
+  beak.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().add(new THREE.Vector3(0, -0.18, 0)).normalize());
+  piv.add(beak);
+}
+
+async function loadModels(blocks, U, lite = false) {
   const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
     import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const cache = new Map();
   const load = (file) => {
-    if (!cache.has(file)) cache.set(file, loader.loadAsync(new URL(`../../assets/models/${file}.glb`, import.meta.url).href).then((g) => {
+    // weak machines and phones get the simplified copies (~1/3 of the triangles, 1K textures: assets/models/lite)
+    if (!cache.has(file)) cache.set(file, loader.loadAsync(new URL(`../../assets/models/${lite ? 'lite/' : ''}${file}.glb`, import.meta.url).href).then((g) => {
       g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material.envMapIntensity = ENV; } });
       return g.scene;
     }, () => null));
@@ -888,6 +928,7 @@ async function loadModels(blocks, U) {
       if (cfg.sway) swayModel(m, cfg.sway, U);
       const piv = fit(m, cfg); piv.userData.model = cfg.file || b.idea.slug;
       b.scene.add(piv);
+      if (b.idea.slug === 'genbrugstrae') addBeak(piv);
       cfg.after?.(b.scene);
     }
   }));
@@ -967,5 +1008,5 @@ export function createBlocks({ ideas, rich, U }) {
       b.group.position.y = b.rig.position.y = b.pos.y + Math.sin(time * 0.6 + b.i * 1.3) * 0.05;  // breathing
     }
   }
-  return { group, blocks, update, modelsReady: loadModels(blocks, U) };
+  return { group, blocks, update, modelsReady: loadModels(blocks, U, !rich) };
 }

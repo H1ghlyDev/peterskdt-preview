@@ -275,7 +275,7 @@ export function texturedMaterial(src, U, minRough = 0.78, defines = null) {
 // by soft daylight, part of the frame shows the texture's own colours (through the inverse of the frame's tone
 // mapping) and the rest is lit by the scene: fully re-lit, ACES washed his skin pale and flattened the beard.
 // Debug: ?nomix (scene light only), ?nosss, ?notint.
-const UNTONE_H = /* glsl */ `
+export const UNTONE_H = /* glsl */ `
 uniform float uExposure;
 vec3 untoneH(vec3 c) {
   const mat3 IN = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
@@ -444,18 +444,20 @@ export function photoMaterial(src, U, defines = null) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uFlight = U.uFlight; sh.uniforms.uDay = U.uDay; sh.uniforms.uReform = U.uReform;
     sh.uniforms.uExposure = { value: 1.05 };
+    sh.uniforms.uBackdrop = U.uBackdrop || { value: 0 };   // photo behind him (?hero=photo): his waist fades to see-through, not to dark
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vObj;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vObj = position;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>${DISSOLVE_PARS}${UNTONE_H}`)
+      .replace('#include <common>', `#include <common>${DISSOLVE_PARS}${UNTONE_H}\nuniform float uBackdrop;`)
       .replace('void main() {', `void main() {${DISSOLVE_MAIN}`)
       .replace('#include <opaque_fragment>', `outgoingLight = min(untoneH(diffuseColor.rgb) * 0.97, vec3(mix(0.62, 2.0, uDay)))   // white logo under the bloom threshold at night
     + vec3(1.5, 0.7, 0.22) * gEdge * gEdge * 1.4 + vec3(2.4, 2.0, 1.4) * gCore * 1.8;
-  outgoingLight *= mix(gBase * gBase, 1.0, uDay);
+  outgoingLight *= mix(mix(gBase * gBase, 1.0, uDay), 1.0, uBackdrop);
   #ifdef USE_FOG
-  outgoingLight = mix(outgoingLight, fogColor * 0.86, uDay * (1.0 - gBase * gBase));
+  outgoingLight = mix(outgoingLight, fogColor * 0.86, uDay * (1.0 - gBase * gBase) * (1.0 - uBackdrop));
   #endif
+  diffuseColor.a *= mix(1.0, gBase * gBase, uBackdrop);
   #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'psk-photo-relief-' + (defines ? JSON.stringify(defines) : '');
