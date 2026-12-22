@@ -84,7 +84,7 @@ export async function startEditing() {
     img.classList.add('is-uploading');
     try {
       const path = img.dataset.fieldImg || '';
-      const kind = path.startsWith('NEWS') ? 'news' : path.startsWith('IDEAS') ? 'vaerker' : 'page';
+      const kind = path.startsWith('NEWS') ? 'news' : /^(IDEAS|WORKS)/.test(path) ? 'vaerker' : 'page';
       const p = await upload(file, kind, img.alt || img.dataset.editImg || 'billede');
       img.src = new URL(p, location.origin + '/').href; img.removeAttribute('srcset');
       if (img.dataset.fieldImg) fieldImages[img.dataset.fieldImg] = p; else pageImages[img.dataset.editImg] = p;
@@ -108,7 +108,7 @@ export async function startEditing() {
   }
   save.addEventListener('click', saveAll);
   undo.addEventListener('click', () => { if (confirm('Fortryd alle ændringer, der ikke er gemt?')) { for (const o of [pageTexts, pageImages, fields, fieldImages]) for (const k of Object.keys(o)) delete o[k]; location.reload(); } });
-  addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); if (count()) saveAll(); } });
+  addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (count()) saveAll(); } });
   addEventListener('beforeunload', (e) => { if (count() && !inFrame) e.preventDefault(); });
   // the panel asks before it switches page itself
   addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.psk === 'panel' && e.data.ask === 'dirty') tell({ dirty: count() }); });

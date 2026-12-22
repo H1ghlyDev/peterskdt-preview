@@ -6,9 +6,10 @@
   <title>Badesø · Peter Skødt Knudsen</title>
   <meta name="description" content="En badesø, hvor planterne holder vandet klart, og hvor frøer, guldsmede og mennesker deler vandet. Vi graver, former og planter den sammen.">
   <meta property="og:title" content="Badesø · Peter Skødt Knudsen">
-  <meta property="og:description" content="En naturlig badesø uden kemi, som I selv er med til at bygge.">
+  <meta property="og:description" content="En naturlig badesø uden klor, som I selv er med til at bygge.">
   <meta property="og:image" content="https://h1ghlydev.github.io/peterskdt-preview/assets/vaerker/badesoe-1.webp">
   <meta property="og:url" content="https://h1ghlydev.github.io/peterskdt-preview/ideer/badesoe.html">
+  <link rel="canonical" href="https://h1ghlydev.github.io/peterskdt-preview/ideer/badesoe.html">
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:locale" content="da_DK">
   <meta name="theme-color" content="#0a0c0b">
@@ -66,7 +67,6 @@
       <div class="wrap idea-body__grid">
         <div class="idea-body__text">
           <h2>Sådan arbejder Peter</h2>
-          <br>
           <p data-field="IDEAS.0.body.0">En naturlig badesø renser sig selv: Vandet løber gennem en plantezone, hvor rødder og mikroliv holder det klart uden klor. Søen formes efter haven og terrænet, med en lavvandet kant til planterne og en dyb del til at svømme i.</p>
           <p data-field="IDEAS.0.body.1">I er med hele vejen, fra den første udgravning til de sidste planter i kanten. Peter leder arbejdet og viser, hvordan det gøres, så I bagefter ved, hvordan søen lever, og kan passe den selv. Det første dyk smager ekstra godt, når man selv har været med til at bygge søen.</p>
         </div>
@@ -120,7 +120,7 @@
               <p>Forbinder mennesker med naturen — på alle tænkelige måder.</p>
             </div>
             <div>
-              <h4>Kontakt</h4>
+              <h3>Kontakt</h3>
               <ul>
                 <li><a href="tel:+4529431904">+45 29 43 19 04</a></li>
                 <li><a href="mailto:peter_skoedt_knudsen@yahoo.dk">peter_skoedt_knudsen@yahoo.dk</a></li>
@@ -128,7 +128,7 @@
               </ul>
             </div>
             <div>
-              <h4>Det laver Peter</h4>
+              <h3>Det laver Peter</h3>
               <ul>
                 <li><a href="../ideer/badesoe.html">Badesø</a></li>
                 <li><a href="../ideer/genbrugstrae.html">Skulpturer af genbrugstræ</a></li>
@@ -139,7 +139,7 @@
               </ul>
             </div>
             <div>
-              <h4>Virksomhed</h4>
+              <h3>Virksomhed</h3>
               <ul>
                 <li>CVR 33983581</li>
                 
@@ -154,10 +154,24 @@
         </div>
       </footer>
 
+  <dialog class="lightbox" id="lightbox" aria-label="Værk" data-lenis-prevent>
+    <button class="lightbox__close" type="button" aria-label="Luk">×</button>
+    <div class="lightbox__stage">
+      <button class="lightbox__nav lightbox__nav--prev" type="button" aria-label="Forrige billede">‹</button>
+      <img alt="">
+      <button class="lightbox__nav lightbox__nav--next" type="button" aria-label="Næste billede">›</button>
+    </div>
+    <div class="lightbox__info">
+      <div><p class="lightbox__title"></p><p class="lightbox__meta"></p><p class="lightbox__text"></p></div>
+      <div class="lightbox__side"><span class="lightbox__count" aria-live="polite"></span><a class="btn btn--small" href="#">Lav noget lignende</a></div>
+    </div>
+  </dialog>
   <div class="transition" id="transition" aria-hidden="true"></div>
   <script type="module">
     import { initSite } from '../js/site.js';
+    import { initWorks } from '../js/works.js';
     initSite();
+    initWorks();
   </script>
 </body>
 </html>

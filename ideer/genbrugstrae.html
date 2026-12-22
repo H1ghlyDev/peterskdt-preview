@@ -6,9 +6,10 @@
   <title>Skulpturer af genbrugstræ · Peter Skødt Knudsen</title>
   <meta name="description" content="Gamle planker, bjælker fra nedrevne huse og drivtræ fra stranden. Det, andre kasserer, bliver til skulpturer med sjæl, gerne af træ fra jeres eget sted.">
   <meta property="og:title" content="Skulpturer af genbrugstræ · Peter Skødt Knudsen">
-  <meta property="og:description" content="Skulpturer af planker, bjælker og drivtømmer med en historie. At samle træet, skære til og ramme proportionerne.">
+  <meta property="og:description" content="Skulpturer af planker, bjælker og drivtømmer med en historie, bygget af træ, I selv kan være med til at samle.">
   <meta property="og:image" content="https://h1ghlydev.github.io/peterskdt-preview/assets/vaerker/genbrugstrae-1.webp">
   <meta property="og:url" content="https://h1ghlydev.github.io/peterskdt-preview/ideer/genbrugstrae.html">
+  <link rel="canonical" href="https://h1ghlydev.github.io/peterskdt-preview/ideer/genbrugstrae.html">
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:locale" content="da_DK">
   <meta name="theme-color" content="#0a0c0b">
@@ -66,7 +67,6 @@
       <div class="wrap idea-body__grid">
         <div class="idea-body__text">
           <h2>Sådan arbejder Peter</h2>
-          <br>
           <p data-field="IDEAS.1.body.0">Hvert stykke genbrugstræ har en historie: maling fra en gammel lade, spor efter søm, slid fra mange års brug. Skulpturen bygges, så historien kan ses, og så materialerne får et nyt og langt liv.</p>
           <p data-field="IDEAS.1.body.1">Det er et oplagt fællesprojekt. Familien, klassen eller kollegerne samler træ og bygger med, mens Peter viser, hvordan delene skæres, samles og bliver til en helhed. Bagefter står der et værk, som alle kan pege på og sige: Den del satte jeg på.</p>
         </div>
@@ -120,7 +120,7 @@
               <p>Forbinder mennesker med naturen — på alle tænkelige måder.</p>
             </div>
             <div>
-              <h4>Kontakt</h4>
+              <h3>Kontakt</h3>
               <ul>
                 <li><a href="tel:+4529431904">+45 29 43 19 04</a></li>
                 <li><a href="mailto:peter_skoedt_knudsen@yahoo.dk">peter_skoedt_knudsen@yahoo.dk</a></li>
@@ -128,7 +128,7 @@
               </ul>
             </div>
             <div>
-              <h4>Det laver Peter</h4>
+              <h3>Det laver Peter</h3>
               <ul>
                 <li><a href="../ideer/badesoe.html">Badesø</a></li>
                 <li><a href="../ideer/genbrugstrae.html">Skulpturer af genbrugstræ</a></li>
@@ -139,7 +139,7 @@
               </ul>
             </div>
             <div>
-              <h4>Virksomhed</h4>
+              <h3>Virksomhed</h3>
               <ul>
                 <li>CVR 33983581</li>
                 
@@ -154,10 +154,24 @@
         </div>
       </footer>
 
+  <dialog class="lightbox" id="lightbox" aria-label="Værk" data-lenis-prevent>
+    <button class="lightbox__close" type="button" aria-label="Luk">×</button>
+    <div class="lightbox__stage">
+      <button class="lightbox__nav lightbox__nav--prev" type="button" aria-label="Forrige billede">‹</button>
+      <img alt="">
+      <button class="lightbox__nav lightbox__nav--next" type="button" aria-label="Næste billede">›</button>
+    </div>
+    <div class="lightbox__info">
+      <div><p class="lightbox__title"></p><p class="lightbox__meta"></p><p class="lightbox__text"></p></div>
+      <div class="lightbox__side"><span class="lightbox__count" aria-live="polite"></span><a class="btn btn--small" href="#">Lav noget lignende</a></div>
+    </div>
+  </dialog>
   <div class="transition" id="transition" aria-hidden="true"></div>
   <script type="module">
     import { initSite } from '../js/site.js';
+    import { initWorks } from '../js/works.js';
     initSite();
+    initWorks();
   </script>
 </body>
 </html>

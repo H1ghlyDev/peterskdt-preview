@@ -3,7 +3,8 @@
 //
 // SITE: kontakt, links og domæne (url). airbnb/trustpilot/formEndpoint tomme = skjult / forespørgsler åbner som e-mail.
 // PRICES: '' = "Pris efter aftale". TESTIMONIALS: [citat, "Navn, by"], kun rigtige kunder.
-// IDEAS: de seks ydelser i den rækkefølge, de vokser ud af hovedet. photos: [filnavn i assets/vaerker uden .webp, billedtekst].
+// IDEAS: de seks ydelser i den rækkefølge, de vokser ud af hovedet. photos: ét hovedbillede [filnavn i assets/vaerker uden .webp, billedtekst].
+// WORKS: Peters værker, vist i denne rækkefølge: { id, title, cat (en ydelses slug), place, year, text, photos: [filnavne i assets/vaerker] }.
 // NEWS: nyheder, nyeste vises først: { id, title, date: 'YYYY-MM-DD', text, image, imageAlt }.
 
 export const SITE = {
@@ -29,7 +30,7 @@ export const SITE = {
   "hostingProvider": "",
   "formProvider": "",
   "emailProvider": "Yahoo (Yahoo Mail)",
-  "privacyUpdated": "2026-12-07"
+  "privacyUpdated": "2026-12-22"
 };
 
 export const PRICES = {
@@ -50,7 +51,7 @@ export const IDEAS = [
     "title": "Badesø",
     "label": "Badesø",
     "kicker": "Badevand renset af planter",
-    "short": "En naturlig badesø uden kemi, som I selv er med til at bygge.",
+    "short": "En naturlig badesø uden klor, som I selv er med til at bygge.",
     "lead": "En badesø, hvor planterne holder vandet klart, og hvor frøer, guldsmede og mennesker deler vandet. Vi graver, former og planter den sammen.",
     "body": [
       "En naturlig badesø renser sig selv: Vandet løber gennem en plantezone, hvor rødder og mikroliv holder det klart uden klor. Søen formes efter haven og terrænet, med en lavvandet kant til planterne og en dyb del til at svømme i.",
@@ -82,7 +83,7 @@ export const IDEAS = [
     "title": "Skulpturer af genbrugstræ",
     "label": "Genbrugstræ",
     "kicker": "Nyt liv til gammelt træ",
-    "short": "Skulpturer af planker, bjælker og drivtømmer med en historie. At samle træet, skære til og ramme proportionerne.",
+    "short": "Skulpturer af planker, bjælker og drivtømmer med en historie, bygget af træ, I selv kan være med til at samle.",
     "lead": "Gamle planker, bjælker fra nedrevne huse og drivtræ fra stranden. Det, andre kasserer, bliver til skulpturer med sjæl, gerne af træ fra jeres eget sted.",
     "body": [
       "Hvert stykke genbrugstræ har en historie: maling fra en gammel lade, spor efter søm, slid fra mange års brug. Skulpturen bygges, så historien kan ses, og så materialerne får et nyt og langt liv.",
@@ -114,7 +115,7 @@ export const IDEAS = [
     "title": "Stenportal",
     "label": "Stenportal",
     "kicker": "En port, man går igennem",
-    "short": "Portaler og buer i natursten, mursten, klippeblokke der markerer en indgang.",
+    "short": "Portaler og buer af natursten, mursten og klippeblokke, der markerer en indgang.",
     "lead": "En stenportal markerer en overgang: fra vej til have, fra sti til skov, fra hverdag til noget andet. Den er muret af sten, der er valgt, så de passer sammen, og den står i generationer.",
     "body": [
       "Portalen vådmures med mørtel eller cementlim: Stenene vælges, vendes og lægges, så de passer sammen. Buen slås over en midlertidig form, og når slutstenen sættes i toppen, bærer buen sig selv. Det er gammelt håndværk, og det er en stor oplevelse at være med til.",
@@ -202,10 +203,6 @@ export const IDEAS = [
       [
         "traeterrasse-1",
         "Terrasse i trin"
-      ],
-      [
-        "traeterrasse-2",
-        "Bænk og bålplads ved søen"
       ]
     ]
   },
@@ -239,6 +236,86 @@ export const IDEAS = [
         "vaegmalerier-1",
         "Kronhjorten bliver til"
       ]
+    ]
+  }
+];
+
+export const WORKS = [
+  {
+    "id": "genbrugstrae-1",
+    "title": "Præstekrave af genbrugstræ",
+    "cat": "genbrugstrae",
+    "place": "",
+    "year": "",
+    "text": "",
+    "photos": [
+      "genbrugstrae-1"
+    ]
+  },
+  {
+    "id": "badesoe-1",
+    "title": "Badesø med bro og shelter",
+    "cat": "badesoe",
+    "place": "",
+    "year": "",
+    "text": "",
+    "photos": [
+      "badesoe-1"
+    ]
+  },
+  {
+    "id": "traeterrasse-2",
+    "title": "Bænk og bålplads ved søen",
+    "cat": "traeterrasse",
+    "place": "",
+    "year": "",
+    "text": "",
+    "photos": [
+      "traeterrasse-2"
+    ]
+  },
+  {
+    "id": "stenportal-1",
+    "title": "Stenportal over stien",
+    "cat": "stenportal",
+    "place": "",
+    "year": "",
+    "text": "",
+    "photos": [
+      "stenportal-1"
+    ]
+  },
+  {
+    "id": "vaegmalerier-1",
+    "title": "Kronhjorten bliver til",
+    "cat": "vaegmalerier",
+    "place": "",
+    "year": "",
+    "text": "",
+    "photos": [
+      "vaegmalerier-1"
+    ]
+  },
+  {
+    "id": "vild-have-1",
+    "title": "Vild have om søen",
+    "cat": "vild-have",
+    "place": "",
+    "year": "",
+    "text": "",
+    "photos": [
+      "vild-have-1"
+    ]
+  },
+  {
+    "id": "traeterrasse-1",
+    "title": "Terrasse i trin",
+    "cat": "traeterrasse",
+    "place": "",
+    "year": "",
+    "text": "",
+    "photos": [
+      "traeterrasse-1"
     ]
   }
 ];
@@ -302,8 +379,12 @@ export const FAQ = [
     "Fra få uger til flere måneder, alt efter størrelse, materialer og årstid. Du får en tidsplan sammen med tilbuddet."
   ],
   [
+    "Skal vi have tilladelse fra kommunen?",
+    "Nogle gange. En sø, en større terrasse eller en platform i et træ kan kræve tilladelse, især på landet, tæt på naboskel eller i nærheden af beskyttet natur. Vi finder ud af det, før vi går i gang, og kommunen svarer gerne på spørgsmål på forhånd."
+  ],
+  [
     "Kræver en badesø meget vedligeholdelse?",
-    "Mindre end de fleste tror og langt mindre kemi end et almindeligt bassin. Planterne gør det meste af arbejdet. Du får en enkel plan for den årlige pleje."
+    "Mindre end de fleste tror. Planterne gør det meste af arbejdet, og vandet holdes klart uden klor. Du får en enkel plan for den årlige pleje."
   ],
   [
     "Arbejder du også for virksomheder og kommuner?",

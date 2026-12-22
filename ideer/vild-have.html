@@ -9,6 +9,7 @@
   <meta property="og:description" content="Haver fulde af blomster, insekter og fugle i stedet for plæne.">
   <meta property="og:image" content="https://h1ghlydev.github.io/peterskdt-preview/assets/vaerker/vild-have-1.webp">
   <meta property="og:url" content="https://h1ghlydev.github.io/peterskdt-preview/ideer/vild-have.html">
+  <link rel="canonical" href="https://h1ghlydev.github.io/peterskdt-preview/ideer/vild-have.html">
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:locale" content="da_DK">
   <meta name="theme-color" content="#0a0c0b">
@@ -66,7 +67,6 @@
       <div class="wrap idea-body__grid">
         <div class="idea-body__text">
           <h2>Sådan arbejder Peter</h2>
-          <br>
           <p data-field="IDEAS.3.body.0">I stedet for plæne kommer blomstereng, buske, kvashegn og små vandhuller, der giver føde og ly hele året. Haven planlægges, så der blomstrer noget fra tidligt forår til sen efterår, og så den bliver smukkere og rigere år for år.</p>
           <p data-field="IDEAS.3.body.1">Hele familien eller hele skolen kan være med: så, plante, bygge insekthoteller og lære, hvem der flytter ind. Det giver en anden glæde ved haven, når man selv har været med til at skabe den og kan følge livet, der kommer.</p>
         </div>
@@ -120,7 +120,7 @@
               <p>Forbinder mennesker med naturen — på alle tænkelige måder.</p>
             </div>
             <div>
-              <h4>Kontakt</h4>
+              <h3>Kontakt</h3>
               <ul>
                 <li><a href="tel:+4529431904">+45 29 43 19 04</a></li>
                 <li><a href="mailto:peter_skoedt_knudsen@yahoo.dk">peter_skoedt_knudsen@yahoo.dk</a></li>
@@ -128,7 +128,7 @@
               </ul>
             </div>
             <div>
-              <h4>Det laver Peter</h4>
+              <h3>Det laver Peter</h3>
               <ul>
                 <li><a href="../ideer/badesoe.html">Badesø</a></li>
                 <li><a href="../ideer/genbrugstrae.html">Skulpturer af genbrugstræ</a></li>
@@ -139,7 +139,7 @@
               </ul>
             </div>
             <div>
-              <h4>Virksomhed</h4>
+              <h3>Virksomhed</h3>
               <ul>
                 <li>CVR 33983581</li>
                 
@@ -154,10 +154,24 @@
         </div>
       </footer>
 
+  <dialog class="lightbox" id="lightbox" aria-label="Værk" data-lenis-prevent>
+    <button class="lightbox__close" type="button" aria-label="Luk">×</button>
+    <div class="lightbox__stage">
+      <button class="lightbox__nav lightbox__nav--prev" type="button" aria-label="Forrige billede">‹</button>
+      <img alt="">
+      <button class="lightbox__nav lightbox__nav--next" type="button" aria-label="Næste billede">›</button>
+    </div>
+    <div class="lightbox__info">
+      <div><p class="lightbox__title"></p><p class="lightbox__meta"></p><p class="lightbox__text"></p></div>
+      <div class="lightbox__side"><span class="lightbox__count" aria-live="polite"></span><a class="btn btn--small" href="#">Lav noget lignende</a></div>
+    </div>
+  </dialog>
   <div class="transition" id="transition" aria-hidden="true"></div>
   <script type="module">
     import { initSite } from '../js/site.js';
+    import { initWorks } from '../js/works.js';
     initSite();
+    initWorks();
   </script>
 </body>
 </html>

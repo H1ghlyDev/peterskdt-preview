@@ -1,6 +1,8 @@
 import { initSite, scrollToTarget, onLenis, onScrollInput, EDITING } from './site.js';
 import { onFrame } from './ticker.js';
 import { IDEAS, SITE } from './data.js';
+import { initWorks } from './works.js';
+import { sendForm, mailFallback } from './forms.js';
 
 window.__pskBoot = true;   // the safety net in index.html stands down
 initSite();   // also starts the in-page editor inside the admin panel (js/site.js)
@@ -182,47 +184,18 @@ onLenis((lenis) => {
 /* ------------------------------------------------ scroll reveal (below the story) */
 if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   document.documentElement.classList.add('js-reveal');
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px 4% 0px' });
   const mark = (sel, cls, step = 0) => $$(sel).forEach((el, i) => { el.classList.add(cls); if (step) el.style.setProperty('--rd', `${(i % 3) * step}s`); io.observe(el); });
   mark('.after-stage .sec-head, .svc-cta, .about__text, .price-factors, .visit, .planner__intro, .stay__text, .faq__list, .footer__top', 'reveal');
-  mark('.svc-card', 'reveal', 0.09);
+  mark('.svc', 'reveal', 0.06);
   mark('.steps li', 'reveal', 0.08);
-  mark('.tile', 'reveal', 0.07);
+  mark('.work', 'reveal', 0.07);
   mark('.news-card', 'reveal', 0.09);
   mark('.about__media, .stay__photo', 'reveal-img');
 }
 
-/* ------------------------------------------------ gallery: filter + lightbox */
-const tiles = $$('.tile');
-$$('.filter').forEach((btn) => btn.addEventListener('click', () => {
-  $$('.filter').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-  const f = btn.dataset.filter;
-  tiles.forEach((t) => { t.hidden = f !== 'alle' && t.dataset.cat !== f; });
-}));
-
-const box = $('#lightbox');
-let boxList = [], boxIdx = 0;
-function showBox(i) {
-  boxIdx = (i + boxList.length) % boxList.length;
-  const b = boxList[boxIdx];
-  $('img', box).src = b.dataset.full;
-  $('img', box).alt = b.dataset.title;
-  $('figcaption span', box).textContent = b.dataset.title;
-  $('figcaption a', box).href = b.dataset.link;
-}
-tiles.forEach((t) => $('button', t)?.addEventListener('click', (e) => {
-  boxList = tiles.filter((x) => !x.hidden).map((x) => $('button', x));
-  showBox(boxList.indexOf(e.currentTarget));
-  box.showModal();
-}));
-$('.lightbox__close', box)?.addEventListener('click', () => box.close());
-$('.lightbox__nav--prev', box)?.addEventListener('click', () => showBox(boxIdx - 1));
-$('.lightbox__nav--next', box)?.addEventListener('click', () => showBox(boxIdx + 1));
-box?.addEventListener('click', (e) => { if (e.target === box) box.close(); });
-box?.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowLeft') showBox(boxIdx - 1);
-  if (e.key === 'ArrowRight') showBox(boxIdx + 1);
-});
+/* ------------------------------------------------ works: large view + filter (js/works.js) */
+initWorks();
 
 /* ------------------------------------------------ project planner */
 const form = $('#planner');
@@ -286,21 +259,14 @@ function pick(slug) {
 }
 const qs = new URLSearchParams(location.search).get('ydelse');
 if (qs) pick(qs);
-$$('[data-pick]').forEach((a) => a.addEventListener('click', (e) => {
-  e.preventDefault();
-  pick(a.dataset.pick);
-  show(0);
-  history.replaceState(null, '', `?ydelse=${a.dataset.pick}#planlaeg`);
-  scrollToTarget('#planlaeg');
-}));
+// "Lav noget lignende" in the large view of a work
+document.addEventListener('psk:pick', (e) => { pick(e.detail); show(0); scrollToTarget('#planlaeg'); });
 
-function done(viaMail, name) {
+function done(name, text) {
   form.classList.add('is-done');
   $('#done').hidden = false;
   $('#done-name').textContent = name ? `, ${name.split(' ')[0]}` : '';
-  $('#done-text').textContent = viaMail
-    ? 'Dit mailprogram åbner nu med forespørgslen udfyldt. Tryk send, så har Peter den.'
-    : 'Peter har fået din forespørgsel og vender tilbage hurtigst muligt.';
+  if (text) $('#done-text').replaceChildren(text);
   $('#done').focus();
 }
 
@@ -308,46 +274,41 @@ form.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!validate(3)) return;
   const v = values();
-  const body = [
+  const message = [
     `Ønsker: ${v.ydelse.join(', ')}`, `For: ${v.for || '-'}`, `Sted: ${v.sted || '-'}`,
     `Budget: ${v.budget || '-'}`, `Tidspunkt: ${v.tid || '-'}`, '', 'Om projektet:', v.besked || '-', '',
     `Navn: ${v.navn}`, `Telefon: ${v.telefon || '-'}`, `E-mail: ${v.email}`, `Kontakt: ${v.kontakt}`,
   ].join('\n');
   const subject = `Forespørgsel fra hjemmesiden: ${v.ydelse[0] || 'nyt projekt'}`;
-  const mailto = `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-
-  if (!SITE.formEndpoint) { location.href = mailto; done(true, v.navn); return; }
+  if (!SITE.formEndpoint) { done(v.navn, mailFallback(subject, message, true)); return; }
   $('#send').disabled = true;
   try {
-    const data = new FormData(form);
-    data.append('_subject', subject);
-    const r = await fetch(SITE.formEndpoint, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
-    if (!r.ok) throw new Error(r.status);
-    done(false, v.navn);
+    await sendForm({ subject, message, name: v.navn, email: v.email, trap: form.website.value });
+    done(v.navn);
   } catch {
-    err.innerHTML = `Det lykkedes ikke at sende. <a href="${mailto}">Send den som e-mail i stedet</a>.`;
+    err.replaceChildren(mailFallback(subject, message, false));
   } finally {
     $('#send').disabled = false;
   }
 });
 
-/* ------------------------------------------------ consultant visit booking */
+/* ------------------------------------------------ consultant visit */
 const visit = $('#visit');
 visit.addEventListener('submit', async (e) => {
   e.preventDefault();
   const status = $('#visit-status'), f = new FormData(visit), g = (k) => (f.get(k) || '-').toString().trim() || '-';
   const subject = `Konsulentbesøg: ${g('navn')}`;
-  const body = [`Navn: ${g('navn')}`, `Telefon: ${g('telefon')}`, `E-mail: ${g('email')}`, `Sted: ${g('adresse')}`, `Tidspunkt: ${g('tid')}`, '', 'Drømmen:', g('besked')].join('\n');
-  const mailto = `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  if (!SITE.formEndpoint) { location.href = mailto; status.textContent = 'Dit mailprogram åbner nu med bookingen udfyldt. Tryk send, så har Peter den.'; return; }
+  const message = [`Navn: ${g('navn')}`, `Telefon: ${g('telefon')}`, `E-mail: ${g('email')}`, `Sted: ${g('adresse')}`, `Tidspunkt: ${g('tid')}`, '', 'Drømmen:', g('besked')].join('\n');
+  if (!SITE.formEndpoint) { status.replaceChildren(mailFallback(subject, message, true)); return; }
+  const btn = $('button[type=submit]', visit); btn.disabled = true;
   try {
-    f.append('_subject', subject);
-    const r = await fetch(SITE.formEndpoint, { method: 'POST', body: f, headers: { Accept: 'application/json' } });
-    if (!r.ok) throw new Error(r.status);
-    status.textContent = 'Tak! Peter vender tilbage og aftaler en dag.';
+    await sendForm({ subject, message, name: g('navn'), email: (f.get('email') || '').toString().trim(), trap: visit.website.value });
+    status.textContent = 'Tak! Peter ringer og aftaler en dag med dig.';
     visit.reset();
   } catch {
-    status.innerHTML = `Det lykkedes ikke at sende. <a href="${mailto}">Send den som e-mail i stedet</a>.`;
+    status.replaceChildren(mailFallback(subject, message, false));
+  } finally {
+    btn.disabled = false;
   }
 });
 
